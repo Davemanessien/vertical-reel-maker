@@ -1,0 +1,25 @@
+{
+  "index": 3,
+  "folder": "03_every_great_short_reel_earns_attention_in",
+  "title": "Every great short reel earns attention in",
+  "hook": "Every great short reel earns attention in the first three seconds.",
+  "summary": "Every great short reel earns attention in the first three seconds. Skip long introductions and start right inside the tension or surprising result. Once curiosity is open, your audience stays to hear the payoff. Filming...",
+  "total_duration_seconds": 25.8,
+  "resolution": "1080x1920",
+  "aspect_ratio": "9:16",
+  "crop_mode": "center",
+  "caption_cues": 23,
+  "source_video": "C:\\Users\\Kofmen\\OneDrive\\Documents\\CBN VIDEO EDITOR\\samples\\sample_talk.mp4",
+  "segments": [
+    {
+      "start": 27.6,
+      "end": 53.4,
+      "reason": "Contiguous story arc extracted by pause-aware segmentation."
+    }
+  ],
+  "files": {
+    "reel": "reel.mp4",
+    "srt": "captions.srt",
+    "ass": "captions.ass"
+  }
+}

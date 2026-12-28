@@ -1,0 +1,25 @@
+{
+  "index": 5,
+  "folder": "05_over_half_of_mobile_viewers_watch_vertical",
+  "title": "Over half of mobile viewers watch vertical",
+  "hook": "Over half of mobile viewers watch vertical videos with the sound turned off at first.",
+  "summary": "Over half of mobile viewers watch vertical videos with the sound turned off at first. Bold high contrast captions placed above the bottom interface make your story effortless to follow. Clear captions turn silent scrolle...",
+  "total_duration_seconds": 13.2,
+  "resolution": "1080x1920",
+  "aspect_ratio": "9:16",
+  "crop_mode": "center",
+  "caption_cues": 12,
+  "source_video": "C:\\Users\\Kofmen\\OneDrive\\Documents\\CBN VIDEO EDITOR\\samples\\sample_talk.mp4",
+  "segments": [
+    {
+      "start": 70.0,
+      "end": 83.2,
+      "reason": "Contiguous story arc extracted by pause-aware segmentation."
+    }
+  ],
+  "files": {
+    "reel": "reel.mp4",
+    "srt": "captions.srt",
+    "ass": "captions.ass"
+  }
+}

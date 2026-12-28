@@ -1,0 +1,52 @@
+[Script Info]
+Title: Vertical Reel Captions
+ScriptType: v4.00+
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: ReelCaption,Arial,74,&H00FFFFFF,&H0000EAFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,70,70,290,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.03,ReelCaption,,0,0,0,,{\c&H0000EAFF&}OVER{\c&H00FFFFFF&} HALF OF MOBILE
+Dialogue: 0,0:00:00.00,0:00:00.03,ReelCaption,,0,0,0,,OVER {\c&H0000EAFF&}HALF{\c&H00FFFFFF&} OF MOBILE
+Dialogue: 0,0:00:00.00,0:00:00.03,ReelCaption,,0,0,0,,OVER HALF {\c&H0000EAFF&}OF{\c&H00FFFFFF&} MOBILE
+Dialogue: 0,0:00:00.00,0:00:00.05,ReelCaption,,0,0,0,,OVER HALF OF {\c&H0000EAFF&}MOBILE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:00.00,0:00:00.12,ReelCaption,,0,0,0,,{\c&H0000EAFF&}VIEWERS{\c&H00FFFFFF&} WATCH VERTICAL
+Dialogue: 0,0:00:00.12,0:00:00.43,ReelCaption,,0,0,0,,VIEWERS {\c&H0000EAFF&}WATCH{\c&H00FFFFFF&} VERTICAL
+Dialogue: 0,0:00:00.43,0:00:01.01,ReelCaption,,0,0,0,,VIEWERS WATCH {\c&H0000EAFF&}VERTICAL{\c&H00FFFFFF&}
+Dialogue: 0,0:00:01.01,0:00:01.48,ReelCaption,,0,0,0,,{\c&H0000EAFF&}VIDEOS{\c&H00FFFFFF&} WITH THE SOUND
+Dialogue: 0,0:00:01.48,0:00:01.79,ReelCaption,,0,0,0,,VIDEOS {\c&H0000EAFF&}WITH{\c&H00FFFFFF&} THE SOUND
+Dialogue: 0,0:00:01.79,0:00:02.02,ReelCaption,,0,0,0,,VIDEOS WITH {\c&H0000EAFF&}THE{\c&H00FFFFFF&} SOUND
+Dialogue: 0,0:00:02.02,0:00:02.41,ReelCaption,,0,0,0,,VIDEOS WITH THE {\c&H0000EAFF&}SOUND{\c&H00FFFFFF&}
+Dialogue: 0,0:00:02.41,0:00:02.88,ReelCaption,,0,0,0,,{\c&H0000EAFF&}TURNED{\c&H00FFFFFF&} OFF AT FIRST.
+Dialogue: 0,0:00:02.88,0:00:03.11,ReelCaption,,0,0,0,,TURNED {\c&H0000EAFF&}OFF{\c&H00FFFFFF&} AT FIRST.
+Dialogue: 0,0:00:03.11,0:00:03.65,ReelCaption,,0,0,0,,TURNED OFF {\c&H0000EAFF&}AT{\c&H00FFFFFF&} FIRST.
+Dialogue: 0,0:00:03.65,0:00:04.00,ReelCaption,,0,0,0,,TURNED OFF AT {\c&H0000EAFF&}FIRST.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.70,0:00:04.73,ReelCaption,,0,0,0,,{\c&H0000EAFF&}BOLD{\c&H00FFFFFF&} HIGH CONTRAST
+Dialogue: 0,0:00:04.70,0:00:04.82,ReelCaption,,0,0,0,,BOLD {\c&H0000EAFF&}HIGH{\c&H00FFFFFF&} CONTRAST
+Dialogue: 0,0:00:04.82,0:00:04.96,ReelCaption,,0,0,0,,BOLD HIGH {\c&H0000EAFF&}CONTRAST{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.96,0:00:05.44,ReelCaption,,0,0,0,,{\c&H0000EAFF&}CAPTIONS{\c&H00FFFFFF&} PLACED ABOVE THE
+Dialogue: 0,0:00:05.44,0:00:05.86,ReelCaption,,0,0,0,,CAPTIONS {\c&H0000EAFF&}PLACED{\c&H00FFFFFF&} ABOVE THE
+Dialogue: 0,0:00:05.86,0:00:06.10,ReelCaption,,0,0,0,,CAPTIONS PLACED {\c&H0000EAFF&}ABOVE{\c&H00FFFFFF&} THE
+Dialogue: 0,0:00:06.10,0:00:06.28,ReelCaption,,0,0,0,,CAPTIONS PLACED ABOVE {\c&H0000EAFF&}THE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:06.28,0:00:06.66,ReelCaption,,0,0,0,,{\c&H0000EAFF&}BOTTOM{\c&H00FFFFFF&} INTERFACE MAKE YOUR
+Dialogue: 0,0:00:06.66,0:00:07.18,ReelCaption,,0,0,0,,BOTTOM {\c&H0000EAFF&}INTERFACE{\c&H00FFFFFF&} MAKE YOUR
+Dialogue: 0,0:00:07.18,0:00:07.42,ReelCaption,,0,0,0,,BOTTOM INTERFACE {\c&H0000EAFF&}MAKE{\c&H00FFFFFF&} YOUR
+Dialogue: 0,0:00:07.42,0:00:07.54,ReelCaption,,0,0,0,,BOTTOM INTERFACE MAKE {\c&H0000EAFF&}YOUR{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.96,0:00:08.32,ReelCaption,,0,0,0,,{\c&H0000EAFF&}STORY{\c&H00FFFFFF&} EFFORTLESS TO
+Dialogue: 0,0:00:08.32,0:00:08.56,ReelCaption,,0,0,0,,STORY {\c&H0000EAFF&}EFFORTLESS{\c&H00FFFFFF&} TO
+Dialogue: 0,0:00:08.56,0:00:08.68,ReelCaption,,0,0,0,,STORY EFFORTLESS {\c&H0000EAFF&}TO{\c&H00FFFFFF&}
+Dialogue: 0,0:00:08.68,0:00:09.30,ReelCaption,,0,0,0,,FOLLOW.
+Dialogue: 0,0:00:10.00,0:00:10.12,ReelCaption,,0,0,0,,{\c&H0000EAFF&}CLEAR{\c&H00FFFFFF&} CAPTIONS TURN SILENT
+Dialogue: 0,0:00:10.12,0:00:10.26,ReelCaption,,0,0,0,,CLEAR {\c&H0000EAFF&}CAPTIONS{\c&H00FFFFFF&} TURN SILENT
+Dialogue: 0,0:00:10.26,0:00:10.56,ReelCaption,,0,0,0,,CLEAR CAPTIONS {\c&H0000EAFF&}TURN{\c&H00FFFFFF&} SILENT
+Dialogue: 0,0:00:10.56,0:00:11.01,ReelCaption,,0,0,0,,CLEAR CAPTIONS TURN {\c&H0000EAFF&}SILENT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.01,0:00:11.68,ReelCaption,,0,0,0,,{\c&H0000EAFF&}SCROLLERS{\c&H00FFFFFF&} INTO ENGAGED
+Dialogue: 0,0:00:11.68,0:00:11.98,ReelCaption,,0,0,0,,SCROLLERS {\c&H0000EAFF&}INTO{\c&H00FFFFFF&} ENGAGED
+Dialogue: 0,0:00:11.98,0:00:12.50,ReelCaption,,0,0,0,,SCROLLERS INTO {\c&H0000EAFF&}ENGAGED{\c&H00FFFFFF&}
+Dialogue: 0,0:00:12.50,0:00:13.20,ReelCaption,,0,0,0,,FOLLOWERS.

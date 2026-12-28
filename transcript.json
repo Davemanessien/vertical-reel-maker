@@ -1,0 +1,1257 @@
+{
+  "source_video": "C:\\Users\\Kofmen\\OneDrive\\Documents\\CBN VIDEO EDITOR\\samples\\sample_talk.mp4",
+  "duration": 84.87,
+  "language": "en",
+  "model": "pywhispercpp:tiny",
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 3.0,
+      "text": "Most creators waste their first hour scrolling on their phone.",
+      "words": [
+        {
+          "word": "Most",
+          "start": 0.12,
+          "end": 0.23
+        },
+        {
+          "word": "creators",
+          "start": 0.23,
+          "end": 0.69
+        },
+        {
+          "word": "waste",
+          "start": 0.69,
+          "end": 0.97
+        },
+        {
+          "word": "their",
+          "start": 0.97,
+          "end": 1.24
+        },
+        {
+          "word": "first",
+          "start": 1.25,
+          "end": 1.52
+        },
+        {
+          "word": "hour",
+          "start": 1.57,
+          "end": 1.76
+        },
+        {
+          "word": "scrolling",
+          "start": 1.76,
+          "end": 2.26
+        },
+        {
+          "word": "on",
+          "start": 2.27,
+          "end": 2.37
+        },
+        {
+          "word": "their",
+          "start": 2.38,
+          "end": 2.66
+        },
+        {
+          "word": "phone.",
+          "start": 2.66,
+          "end": 3.0
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "start": 3.5,
+      "end": 7.0,
+      "text": "Instead, write down one clear outcome before opening a single app.",
+      "words": [
+        {
+          "word": "Instead,",
+          "start": 3.6,
+          "end": 3.77
+        },
+        {
+          "word": "write",
+          "start": 3.77,
+          "end": 4.2
+        },
+        {
+          "word": "down",
+          "start": 4.2,
+          "end": 4.54
+        },
+        {
+          "word": "one",
+          "start": 4.54,
+          "end": 4.78
+        },
+        {
+          "word": "clear",
+          "start": 4.86,
+          "end": 5.22
+        },
+        {
+          "word": "outcome",
+          "start": 5.22,
+          "end": 5.84
+        },
+        {
+          "word": "before",
+          "start": 5.84,
+          "end": 6.04
+        },
+        {
+          "word": "opening",
+          "start": 6.12,
+          "end": 6.34
+        },
+        {
+          "word": "a",
+          "start": 6.45,
+          "end": 6.45
+        },
+        {
+          "word": "single",
+          "start": 6.71,
+          "end": 6.71
+        },
+        {
+          "word": "app.",
+          "start": 6.71,
+          "end": 7.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "start": 7.8,
+      "end": 11.3,
+      "text": "That single five minute habit doubles deep workout put every single week.",
+      "words": [
+        {
+          "word": "That",
+          "start": 7.8,
+          "end": 7.8
+        },
+        {
+          "word": "single",
+          "start": 7.8,
+          "end": 7.8
+        },
+        {
+          "word": "five",
+          "start": 7.92,
+          "end": 7.95
+        },
+        {
+          "word": "minute",
+          "start": 7.95,
+          "end": 8.36
+        },
+        {
+          "word": "habit",
+          "start": 8.36,
+          "end": 8.7
+        },
+        {
+          "word": "doubles",
+          "start": 8.7,
+          "end": 9.18
+        },
+        {
+          "word": "deep",
+          "start": 9.18,
+          "end": 9.45
+        },
+        {
+          "word": "workout",
+          "start": 9.45,
+          "end": 10.0
+        },
+        {
+          "word": "put",
+          "start": 10.0,
+          "end": 10.17
+        },
+        {
+          "word": "every",
+          "start": 10.18,
+          "end": 10.48
+        },
+        {
+          "word": "single",
+          "start": 10.48,
+          "end": 10.65
+        },
+        {
+          "word": "week.",
+          "start": 11.09,
+          "end": 11.3
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "start": 13.1,
+      "end": 17.0,
+      "text": "Viewers forgive average lighting, but they leave immediately if your audio echoes.",
+      "words": [
+        {
+          "word": "Viewers",
+          "start": 13.1,
+          "end": 13.1
+        },
+        {
+          "word": "forgive",
+          "start": 13.1,
+          "end": 13.1
+        },
+        {
+          "word": "average",
+          "start": 13.22,
+          "end": 13.66
+        },
+        {
+          "word": "lighting,",
+          "start": 13.66,
+          "end": 14.8
+        },
+        {
+          "word": "but",
+          "start": 14.8,
+          "end": 14.95
+        },
+        {
+          "word": "they",
+          "start": 14.95,
+          "end": 15.15
+        },
+        {
+          "word": "leave",
+          "start": 15.15,
+          "end": 15.41
+        },
+        {
+          "word": "immediately",
+          "start": 15.41,
+          "end": 15.94
+        },
+        {
+          "word": "if",
+          "start": 16.1,
+          "end": 16.1
+        },
+        {
+          "word": "your",
+          "start": 16.3,
+          "end": 16.3
+        },
+        {
+          "word": "audio",
+          "start": 16.3,
+          "end": 16.55
+        },
+        {
+          "word": "echoes.",
+          "start": 16.79,
+          "end": 16.97
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "start": 17.8,
+      "end": 21.5,
+      "text": "Place a simple lapel microphone close to your collar and record in a soft room.",
+      "words": [
+        {
+          "word": "Place",
+          "start": 17.8,
+          "end": 17.8
+        },
+        {
+          "word": "a",
+          "start": 17.8,
+          "end": 17.8
+        },
+        {
+          "word": "simple",
+          "start": 17.8,
+          "end": 17.8
+        },
+        {
+          "word": "lapel",
+          "start": 17.92,
+          "end": 18.12
+        },
+        {
+          "word": "microphone",
+          "start": 18.12,
+          "end": 18.78
+        },
+        {
+          "word": "close",
+          "start": 18.79,
+          "end": 19.08
+        },
+        {
+          "word": "to",
+          "start": 19.15,
+          "end": 19.24
+        },
+        {
+          "word": "your",
+          "start": 19.25,
+          "end": 19.51
+        },
+        {
+          "word": "collar",
+          "start": 19.51,
+          "end": 19.91
+        },
+        {
+          "word": "and",
+          "start": 19.91,
+          "end": 20.11
+        },
+        {
+          "word": "record",
+          "start": 20.11,
+          "end": 20.51
+        },
+        {
+          "word": "in",
+          "start": 20.51,
+          "end": 20.64
+        },
+        {
+          "word": "a",
+          "start": 20.64,
+          "end": 20.65
+        },
+        {
+          "word": "soft",
+          "start": 20.96,
+          "end": 20.96
+        },
+        {
+          "word": "room.",
+          "start": 20.96,
+          "end": 21.5
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "start": 22.2,
+      "end": 25.7,
+      "text": "Clean voice clarity keeps people watching all the way to the final second.",
+      "words": [
+        {
+          "word": "Clean",
+          "start": 22.2,
+          "end": 22.2
+        },
+        {
+          "word": "voice",
+          "start": 22.2,
+          "end": 22.2
+        },
+        {
+          "word": "clarity",
+          "start": 22.32,
+          "end": 22.52
+        },
+        {
+          "word": "keeps",
+          "start": 22.63,
+          "end": 22.91
+        },
+        {
+          "word": "people",
+          "start": 22.91,
+          "end": 23.29
+        },
+        {
+          "word": "watching",
+          "start": 23.36,
+          "end": 23.82
+        },
+        {
+          "word": "all",
+          "start": 23.82,
+          "end": 24.01
+        },
+        {
+          "word": "the",
+          "start": 24.01,
+          "end": 24.2
+        },
+        {
+          "word": "way",
+          "start": 24.2,
+          "end": 24.39
+        },
+        {
+          "word": "to",
+          "start": 24.39,
+          "end": 24.51
+        },
+        {
+          "word": "the",
+          "start": 24.52,
+          "end": 24.71
+        },
+        {
+          "word": "final",
+          "start": 24.71,
+          "end": 25.02
+        },
+        {
+          "word": "second.",
+          "start": 25.02,
+          "end": 25.7
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "start": 27.6,
+      "end": 30.6,
+      "text": "Every great short reel earns attention in the first three seconds.",
+      "words": [
+        {
+          "word": "Every",
+          "start": 27.72,
+          "end": 27.85
+        },
+        {
+          "word": "great",
+          "start": 27.85,
+          "end": 28.1
+        },
+        {
+          "word": "short",
+          "start": 28.1,
+          "end": 28.35
+        },
+        {
+          "word": "reel",
+          "start": 28.35,
+          "end": 28.55
+        },
+        {
+          "word": "earns",
+          "start": 28.55,
+          "end": 28.8
+        },
+        {
+          "word": "attention",
+          "start": 28.8,
+          "end": 29.26
+        },
+        {
+          "word": "in",
+          "start": 29.26,
+          "end": 29.36
+        },
+        {
+          "word": "the",
+          "start": 29.36,
+          "end": 29.5
+        },
+        {
+          "word": "first",
+          "start": 29.5,
+          "end": 29.75
+        },
+        {
+          "word": "three",
+          "start": 29.76,
+          "end": 30.01
+        },
+        {
+          "word": "seconds.",
+          "start": 30.01,
+          "end": 30.44
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "start": 31.3,
+      "end": 35.3,
+      "text": "Skip long introductions and start right inside the tension or surprising result.",
+      "words": [
+        {
+          "word": "Skip",
+          "start": 31.3,
+          "end": 31.3
+        },
+        {
+          "word": "long",
+          "start": 31.3,
+          "end": 31.3
+        },
+        {
+          "word": "introductions",
+          "start": 31.42,
+          "end": 31.96
+        },
+        {
+          "word": "and",
+          "start": 31.97,
+          "end": 32.12
+        },
+        {
+          "word": "start",
+          "start": 32.16,
+          "end": 32.49
+        },
+        {
+          "word": "right",
+          "start": 32.49,
+          "end": 32.82
+        },
+        {
+          "word": "inside",
+          "start": 32.87,
+          "end": 33.21
+        },
+        {
+          "word": "the",
+          "start": 33.21,
+          "end": 33.4
+        },
+        {
+          "word": "tension",
+          "start": 33.4,
+          "end": 33.84
+        },
+        {
+          "word": "or",
+          "start": 33.92,
+          "end": 33.99
+        },
+        {
+          "word": "surprising",
+          "start": 33.99,
+          "end": 34.15
+        },
+        {
+          "word": "result.",
+          "start": 34.99,
+          "end": 35.3
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "start": 35.9,
+      "end": 39.6,
+      "text": "Once curiosity is open, your audience stays to hear the payoff.",
+      "words": [
+        {
+          "word": "Once",
+          "start": 35.9,
+          "end": 35.9
+        },
+        {
+          "word": "curiosity",
+          "start": 36.02,
+          "end": 36.22
+        },
+        {
+          "word": "is",
+          "start": 36.33,
+          "end": 36.44
+        },
+        {
+          "word": "open,",
+          "start": 36.44,
+          "end": 36.88
+        },
+        {
+          "word": "your",
+          "start": 36.89,
+          "end": 37.18
+        },
+        {
+          "word": "audience",
+          "start": 37.26,
+          "end": 37.8
+        },
+        {
+          "word": "stays",
+          "start": 37.8,
+          "end": 38.17
+        },
+        {
+          "word": "to",
+          "start": 38.18,
+          "end": 38.32
+        },
+        {
+          "word": "hear",
+          "start": 38.33,
+          "end": 38.63
+        },
+        {
+          "word": "the",
+          "start": 38.63,
+          "end": 38.74
+        },
+        {
+          "word": "payoff.",
+          "start": 39.32,
+          "end": 39.6
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "start": 41.4,
+      "end": 44.3,
+      "text": "Filming one clip per day drains your creative energy fast.",
+      "words": [
+        {
+          "word": "Filming",
+          "start": 41.4,
+          "end": 41.4
+        },
+        {
+          "word": "one",
+          "start": 41.4,
+          "end": 41.4
+        },
+        {
+          "word": "clip",
+          "start": 41.4,
+          "end": 41.4
+        },
+        {
+          "word": "per",
+          "start": 41.4,
+          "end": 41.4
+        },
+        {
+          "word": "day",
+          "start": 41.4,
+          "end": 41.4
+        },
+        {
+          "word": "drains",
+          "start": 41.52,
+          "end": 41.95
+        },
+        {
+          "word": "your",
+          "start": 41.95,
+          "end": 42.31
+        },
+        {
+          "word": "creative",
+          "start": 42.31,
+          "end": 43.04
+        },
+        {
+          "word": "energy",
+          "start": 43.04,
+          "end": 43.59
+        },
+        {
+          "word": "fast.",
+          "start": 43.59,
+          "end": 44.24
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "start": 45.0,
+      "end": 49.3,
+      "text": "Set up your tripod once on Tuesday morning and record six short stories back to back.",
+      "words": [
+        {
+          "word": "Set",
+          "start": 45.0,
+          "end": 45.0
+        },
+        {
+          "word": "up",
+          "start": 45.0,
+          "end": 45.0
+        },
+        {
+          "word": "your",
+          "start": 45.0,
+          "end": 45.0
+        },
+        {
+          "word": "tripod",
+          "start": 45.12,
+          "end": 45.31
+        },
+        {
+          "word": "once",
+          "start": 45.31,
+          "end": 45.57
+        },
+        {
+          "word": "on",
+          "start": 45.58,
+          "end": 45.71
+        },
+        {
+          "word": "Tuesday",
+          "start": 45.71,
+          "end": 46.18
+        },
+        {
+          "word": "morning",
+          "start": 46.19,
+          "end": 46.67
+        },
+        {
+          "word": "and",
+          "start": 46.67,
+          "end": 46.87
+        },
+        {
+          "word": "record",
+          "start": 46.87,
+          "end": 47.27
+        },
+        {
+          "word": "six",
+          "start": 47.28,
+          "end": 47.48
+        },
+        {
+          "word": "short",
+          "start": 47.48,
+          "end": 47.81
+        },
+        {
+          "word": "stories",
+          "start": 47.82,
+          "end": 47.87
+        },
+        {
+          "word": "back",
+          "start": 48.57,
+          "end": 48.57
+        },
+        {
+          "word": "to",
+          "start": 48.69,
+          "end": 48.7
+        },
+        {
+          "word": "back.",
+          "start": 48.7,
+          "end": 49.15
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "start": 50.0,
+      "end": 53.4,
+      "text": "You save hours of set up time and stay consistent without burning out.",
+      "words": [
+        {
+          "word": "You",
+          "start": 50.0,
+          "end": 50.0
+        },
+        {
+          "word": "save",
+          "start": 50.0,
+          "end": 50.0
+        },
+        {
+          "word": "hours",
+          "start": 50.11,
+          "end": 50.11
+        },
+        {
+          "word": "of",
+          "start": 50.12,
+          "end": 50.24
+        },
+        {
+          "word": "set",
+          "start": 50.24,
+          "end": 50.44
+        },
+        {
+          "word": "up",
+          "start": 50.44,
+          "end": 50.56
+        },
+        {
+          "word": "time",
+          "start": 50.57,
+          "end": 50.82
+        },
+        {
+          "word": "and",
+          "start": 50.86,
+          "end": 51.04
+        },
+        {
+          "word": "stay",
+          "start": 51.04,
+          "end": 51.28
+        },
+        {
+          "word": "consistent",
+          "start": 51.36,
+          "end": 51.99
+        },
+        {
+          "word": "without",
+          "start": 51.99,
+          "end": 52.46
+        },
+        {
+          "word": "burning",
+          "start": 52.46,
+          "end": 52.84
+        },
+        {
+          "word": "out.",
+          "start": 53.13,
+          "end": 53.4
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "start": 55.2,
+      "end": 58.7,
+      "text": "Trying to teach five lessons in one short video confuses the viewer.",
+      "words": [
+        {
+          "word": "Trying",
+          "start": 55.32,
+          "end": 55.52
+        },
+        {
+          "word": "to",
+          "start": 55.63,
+          "end": 55.69
+        },
+        {
+          "word": "teach",
+          "start": 55.69,
+          "end": 56.0
+        },
+        {
+          "word": "five",
+          "start": 56.0,
+          "end": 56.25
+        },
+        {
+          "word": "lessons",
+          "start": 56.25,
+          "end": 56.68
+        },
+        {
+          "word": "in",
+          "start": 56.68,
+          "end": 56.79
+        },
+        {
+          "word": "one",
+          "start": 56.8,
+          "end": 56.97
+        },
+        {
+          "word": "short",
+          "start": 56.98,
+          "end": 57.29
+        },
+        {
+          "word": "video",
+          "start": 57.29,
+          "end": 57.6
+        },
+        {
+          "word": "confuses",
+          "start": 57.6,
+          "end": 58.04
+        },
+        {
+          "word": "the",
+          "start": 58.27,
+          "end": 58.27
+        },
+        {
+          "word": "viewer.",
+          "start": 58.7,
+          "end": 58.7
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "start": 59.4,
+      "end": 64.2,
+      "text": "Pick one sharp story angle, cut every tangent, and land on one memorable takeaway.",
+      "words": [
+        {
+          "word": "Pick",
+          "start": 59.4,
+          "end": 59.4
+        },
+        {
+          "word": "one",
+          "start": 59.4,
+          "end": 59.4
+        },
+        {
+          "word": "sharp",
+          "start": 59.52,
+          "end": 59.72
+        },
+        {
+          "word": "story",
+          "start": 59.83,
+          "end": 60.19
+        },
+        {
+          "word": "angle,",
+          "start": 60.19,
+          "end": 60.8
+        },
+        {
+          "word": "cut",
+          "start": 60.8,
+          "end": 61.06
+        },
+        {
+          "word": "every",
+          "start": 61.06,
+          "end": 61.5
+        },
+        {
+          "word": "tangent,",
+          "start": 61.5,
+          "end": 62.25
+        },
+        {
+          "word": "and",
+          "start": 62.56,
+          "end": 62.56
+        },
+        {
+          "word": "land",
+          "start": 62.56,
+          "end": 62.78
+        },
+        {
+          "word": "on",
+          "start": 62.78,
+          "end": 62.89
+        },
+        {
+          "word": "one",
+          "start": 63.05,
+          "end": 63.05
+        },
+        {
+          "word": "memorable",
+          "start": 63.09,
+          "end": 63.52
+        },
+        {
+          "word": "takeaway.",
+          "start": 63.95,
+          "end": 64.2
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "start": 64.9,
+      "end": 68.2,
+      "text": "Simple focused clips get shared far more often than crowded lectures.",
+      "words": [
+        {
+          "word": "Simple",
+          "start": 64.9,
+          "end": 64.9
+        },
+        {
+          "word": "focused",
+          "start": 65.02,
+          "end": 65.04
+        },
+        {
+          "word": "clips",
+          "start": 65.04,
+          "end": 65.36
+        },
+        {
+          "word": "get",
+          "start": 65.36,
+          "end": 65.55
+        },
+        {
+          "word": "shared",
+          "start": 65.55,
+          "end": 65.94
+        },
+        {
+          "word": "far",
+          "start": 65.94,
+          "end": 66.13
+        },
+        {
+          "word": "more",
+          "start": 66.13,
+          "end": 66.39
+        },
+        {
+          "word": "often",
+          "start": 66.39,
+          "end": 66.71
+        },
+        {
+          "word": "than",
+          "start": 66.71,
+          "end": 66.96
+        },
+        {
+          "word": "crowded",
+          "start": 66.96,
+          "end": 67.41
+        },
+        {
+          "word": "lectures.",
+          "start": 67.41,
+          "end": 68.2
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "start": 70.0,
+      "end": 74.0,
+      "text": "Over half of mobile viewers watch vertical videos with the sound turned off at first.",
+      "words": [
+        {
+          "word": "Over",
+          "start": 70.0,
+          "end": 70.0
+        },
+        {
+          "word": "half",
+          "start": 70.0,
+          "end": 70.0
+        },
+        {
+          "word": "of",
+          "start": 70.0,
+          "end": 70.0
+        },
+        {
+          "word": "mobile",
+          "start": 70.0,
+          "end": 70.0
+        },
+        {
+          "word": "viewers",
+          "start": 70.0,
+          "end": 70.0
+        },
+        {
+          "word": "watch",
+          "start": 70.12,
+          "end": 70.32
+        },
+        {
+          "word": "vertical",
+          "start": 70.43,
+          "end": 71.01
+        },
+        {
+          "word": "videos",
+          "start": 71.01,
+          "end": 71.48
+        },
+        {
+          "word": "with",
+          "start": 71.48,
+          "end": 71.79
+        },
+        {
+          "word": "the",
+          "start": 71.79,
+          "end": 72.02
+        },
+        {
+          "word": "sound",
+          "start": 72.02,
+          "end": 72.41
+        },
+        {
+          "word": "turned",
+          "start": 72.41,
+          "end": 72.84
+        },
+        {
+          "word": "off",
+          "start": 72.88,
+          "end": 72.88
+        },
+        {
+          "word": "at",
+          "start": 73.11,
+          "end": 73.26
+        },
+        {
+          "word": "first.",
+          "start": 73.65,
+          "end": 74.0
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "start": 74.7,
+      "end": 79.3,
+      "text": "Bold high contrast captions placed above the bottom interface make your story effortless to follow.",
+      "words": [
+        {
+          "word": "Bold",
+          "start": 74.7,
+          "end": 74.7
+        },
+        {
+          "word": "high",
+          "start": 74.7,
+          "end": 74.7
+        },
+        {
+          "word": "contrast",
+          "start": 74.82,
+          "end": 74.96
+        },
+        {
+          "word": "captions",
+          "start": 74.96,
+          "end": 75.44
+        },
+        {
+          "word": "placed",
+          "start": 75.44,
+          "end": 75.79
+        },
+        {
+          "word": "above",
+          "start": 75.86,
+          "end": 76.1
+        },
+        {
+          "word": "the",
+          "start": 76.1,
+          "end": 76.28
+        },
+        {
+          "word": "bottom",
+          "start": 76.28,
+          "end": 76.61
+        },
+        {
+          "word": "interface",
+          "start": 76.66,
+          "end": 77.18
+        },
+        {
+          "word": "make",
+          "start": 77.18,
+          "end": 77.42
+        },
+        {
+          "word": "your",
+          "start": 77.42,
+          "end": 77.54
+        },
+        {
+          "word": "story",
+          "start": 77.96,
+          "end": 77.96
+        },
+        {
+          "word": "effortless",
+          "start": 78.32,
+          "end": 78.56
+        },
+        {
+          "word": "to",
+          "start": 78.56,
+          "end": 78.68
+        },
+        {
+          "word": "follow.",
+          "start": 78.68,
+          "end": 79.3
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "start": 80.0,
+      "end": 83.2,
+      "text": "Clear captions turn silent scrollers into engaged followers.",
+      "words": [
+        {
+          "word": "Clear",
+          "start": 80.0,
+          "end": 80.0
+        },
+        {
+          "word": "captions",
+          "start": 80.12,
+          "end": 80.26
+        },
+        {
+          "word": "turn",
+          "start": 80.26,
+          "end": 80.56
+        },
+        {
+          "word": "silent",
+          "start": 80.56,
+          "end": 81.01
+        },
+        {
+          "word": "scrollers",
+          "start": 81.01,
+          "end": 81.68
+        },
+        {
+          "word": "into",
+          "start": 81.68,
+          "end": 81.96
+        },
+        {
+          "word": "engaged",
+          "start": 81.98,
+          "end": 82.5
+        },
+        {
+          "word": "followers.",
+          "start": 82.5,
+          "end": 83.2
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "index": 1,
+  "folder": "01_most_creators_waste_their_first_hour_scrolling",
+  "title": "Most creators waste their first hour scrolling",
+  "hook": "Most creators waste their first hour scrolling on their phone.",
+  "summary": "Most creators waste their first hour scrolling on their phone. Instead, write down one clear outcome before opening a single app. That single five minute habit doubles deep workout put every single week.",
+  "total_duration_seconds": 11.3,
+  "resolution": "1080x1920",
+  "aspect_ratio": "9:16",
+  "crop_mode": "center",
+  "caption_cues": 9,
+  "source_video": "C:\\Users\\Kofmen\\OneDrive\\Documents\\CBN VIDEO EDITOR\\samples\\sample_talk.mp4",
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 11.3,
+      "reason": "Contiguous story arc extracted by pause-aware segmentation."
+    }
+  ],
+  "files": {
+    "reel": "reel.mp4",
+    "srt": "captions.srt",
+    "ass": "captions.ass"
+  }
+}

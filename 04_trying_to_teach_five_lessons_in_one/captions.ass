@@ -1,0 +1,51 @@
+[Script Info]
+Title: Vertical Reel Captions
+ScriptType: v4.00+
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: ReelCaption,Arial,74,&H00FFFFFF,&H0000EAFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,70,70,290,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.12,0:00:00.43,ReelCaption,,0,0,0,,{\c&H0000EAFF&}TRYING{\c&H00FFFFFF&} TO TEACH FIVE
+Dialogue: 0,0:00:00.43,0:00:00.49,ReelCaption,,0,0,0,,TRYING {\c&H0000EAFF&}TO{\c&H00FFFFFF&} TEACH FIVE
+Dialogue: 0,0:00:00.49,0:00:00.80,ReelCaption,,0,0,0,,TRYING TO {\c&H0000EAFF&}TEACH{\c&H00FFFFFF&} FIVE
+Dialogue: 0,0:00:00.80,0:00:01.05,ReelCaption,,0,0,0,,TRYING TO TEACH {\c&H0000EAFF&}FIVE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:01.05,0:00:01.48,ReelCaption,,0,0,0,,{\c&H0000EAFF&}LESSONS{\c&H00FFFFFF&} IN ONE SHORT
+Dialogue: 0,0:00:01.48,0:00:01.60,ReelCaption,,0,0,0,,LESSONS {\c&H0000EAFF&}IN{\c&H00FFFFFF&} ONE SHORT
+Dialogue: 0,0:00:01.60,0:00:01.78,ReelCaption,,0,0,0,,LESSONS IN {\c&H0000EAFF&}ONE{\c&H00FFFFFF&} SHORT
+Dialogue: 0,0:00:01.78,0:00:02.09,ReelCaption,,0,0,0,,LESSONS IN ONE {\c&H0000EAFF&}SHORT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:02.09,0:00:02.40,ReelCaption,,0,0,0,,{\c&H0000EAFF&}VIDEO{\c&H00FFFFFF&} CONFUSES THE VIEWER.
+Dialogue: 0,0:00:02.40,0:00:03.07,ReelCaption,,0,0,0,,VIDEO {\c&H0000EAFF&}CONFUSES{\c&H00FFFFFF&} THE VIEWER.
+Dialogue: 0,0:00:03.07,0:00:03.50,ReelCaption,,0,0,0,,VIDEO CONFUSES {\c&H0000EAFF&}THE{\c&H00FFFFFF&} VIEWER.
+Dialogue: 0,0:00:03.50,0:00:03.54,ReelCaption,,0,0,0,,VIDEO CONFUSES THE {\c&H0000EAFF&}VIEWER.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.20,0:00:04.23,ReelCaption,,0,0,0,,{\c&H0000EAFF&}PICK{\c&H00FFFFFF&} ONE SHARP STORY
+Dialogue: 0,0:00:04.20,0:00:04.32,ReelCaption,,0,0,0,,PICK {\c&H0000EAFF&}ONE{\c&H00FFFFFF&} SHARP STORY
+Dialogue: 0,0:00:04.32,0:00:04.63,ReelCaption,,0,0,0,,PICK ONE {\c&H0000EAFF&}SHARP{\c&H00FFFFFF&} STORY
+Dialogue: 0,0:00:04.63,0:00:04.99,ReelCaption,,0,0,0,,PICK ONE SHARP {\c&H0000EAFF&}STORY{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.99,0:00:05.60,ReelCaption,,0,0,0,,{\c&H0000EAFF&}ANGLE,{\c&H00FFFFFF&} CUT EVERY TANGENT,
+Dialogue: 0,0:00:05.60,0:00:05.86,ReelCaption,,0,0,0,,ANGLE, {\c&H0000EAFF&}CUT{\c&H00FFFFFF&} EVERY TANGENT,
+Dialogue: 0,0:00:05.86,0:00:06.30,ReelCaption,,0,0,0,,ANGLE, CUT {\c&H0000EAFF&}EVERY{\c&H00FFFFFF&} TANGENT,
+Dialogue: 0,0:00:06.30,0:00:07.05,ReelCaption,,0,0,0,,ANGLE, CUT EVERY {\c&H0000EAFF&}TANGENT,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.36,0:00:07.39,ReelCaption,,0,0,0,,{\c&H0000EAFF&}AND{\c&H00FFFFFF&} LAND ON ONE
+Dialogue: 0,0:00:07.36,0:00:07.58,ReelCaption,,0,0,0,,AND {\c&H0000EAFF&}LAND{\c&H00FFFFFF&} ON ONE
+Dialogue: 0,0:00:07.58,0:00:07.85,ReelCaption,,0,0,0,,AND LAND {\c&H0000EAFF&}ON{\c&H00FFFFFF&} ONE
+Dialogue: 0,0:00:07.85,0:00:07.89,ReelCaption,,0,0,0,,AND LAND ON {\c&H0000EAFF&}ONE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.89,0:00:08.75,ReelCaption,,0,0,0,,{\c&H0000EAFF&}MEMORABLE{\c&H00FFFFFF&} TAKEAWAY.
+Dialogue: 0,0:00:08.75,0:00:09.00,ReelCaption,,0,0,0,,MEMORABLE {\c&H0000EAFF&}TAKEAWAY.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.70,0:00:09.82,ReelCaption,,0,0,0,,{\c&H0000EAFF&}SIMPLE{\c&H00FFFFFF&} FOCUSED CLIPS GET
+Dialogue: 0,0:00:09.82,0:00:09.85,ReelCaption,,0,0,0,,SIMPLE {\c&H0000EAFF&}FOCUSED{\c&H00FFFFFF&} CLIPS GET
+Dialogue: 0,0:00:09.84,0:00:10.16,ReelCaption,,0,0,0,,SIMPLE FOCUSED {\c&H0000EAFF&}CLIPS{\c&H00FFFFFF&} GET
+Dialogue: 0,0:00:10.16,0:00:10.35,ReelCaption,,0,0,0,,SIMPLE FOCUSED CLIPS {\c&H0000EAFF&}GET{\c&H00FFFFFF&}
+Dialogue: 0,0:00:10.35,0:00:10.74,ReelCaption,,0,0,0,,{\c&H0000EAFF&}SHARED{\c&H00FFFFFF&} FAR MORE OFTEN
+Dialogue: 0,0:00:10.74,0:00:10.93,ReelCaption,,0,0,0,,SHARED {\c&H0000EAFF&}FAR{\c&H00FFFFFF&} MORE OFTEN
+Dialogue: 0,0:00:10.93,0:00:11.19,ReelCaption,,0,0,0,,SHARED FAR {\c&H0000EAFF&}MORE{\c&H00FFFFFF&} OFTEN
+Dialogue: 0,0:00:11.19,0:00:11.51,ReelCaption,,0,0,0,,SHARED FAR MORE {\c&H0000EAFF&}OFTEN{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.51,0:00:11.76,ReelCaption,,0,0,0,,{\c&H0000EAFF&}THAN{\c&H00FFFFFF&} CROWDED LECTURES.
+Dialogue: 0,0:00:11.76,0:00:12.21,ReelCaption,,0,0,0,,THAN {\c&H0000EAFF&}CROWDED{\c&H00FFFFFF&} LECTURES.
+Dialogue: 0,0:00:12.21,0:00:13.00,ReelCaption,,0,0,0,,THAN CROWDED {\c&H0000EAFF&}LECTURES.{\c&H00FFFFFF&}

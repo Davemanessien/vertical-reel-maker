@@ -1,0 +1,25 @@
+{
+  "index": 2,
+  "folder": "02_viewers_forgive_average_lighting_but_they_leave",
+  "title": "Viewers forgive average lighting but they leave",
+  "hook": "Viewers forgive average lighting, but they leave immediately if your audio echoes.",
+  "summary": "Viewers forgive average lighting, but they leave immediately if your audio echoes. Place a simple lapel microphone close to your collar and record in a soft room. Clean voice clarity keeps people watching all the way to...",
+  "total_duration_seconds": 12.6,
+  "resolution": "1080x1920",
+  "aspect_ratio": "9:16",
+  "crop_mode": "center",
+  "caption_cues": 12,
+  "source_video": "C:\\Users\\Kofmen\\OneDrive\\Documents\\CBN VIDEO EDITOR\\samples\\sample_talk.mp4",
+  "segments": [
+    {
+      "start": 13.1,
+      "end": 25.7,
+      "reason": "Contiguous story arc extracted by pause-aware segmentation."
+    }
+  ],
+  "files": {
+    "reel": "reel.mp4",
+    "srt": "captions.srt",
+    "ass": "captions.ass"
+  }
+}

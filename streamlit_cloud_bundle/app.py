@@ -1,0 +1,613 @@
+"""Streamlit web interface with typed + Whisper voice chat, live progress, and reel gallery."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, List, Optional
+
+import streamlit as st
+from dotenv import load_dotenv
+
+from reel_maker.agent import EditSettings, ReelEditorAgent
+from reel_maker.cost_guard import FreeTierUsageTracker, assert_zero_cost_config
+from reel_maker.doctor import run_doctor
+from reel_maker.flow_clips import (
+    DEFAULT_FLOW_CLIPS_DIR,
+    ensure_flow_clips_dir,
+    load_flow_manifest,
+)
+from reel_maker.gdrive import DEFAULT_OUTPUT_FOLDER, is_drive_url
+from reel_maker.style_profile import analyze_reference_video, normalize_profile_name
+from reel_maker.transcribe import transcribe_audio
+
+load_dotenv()
+
+# Mirror Streamlit Community Cloud secrets (st.secrets) into env vars safely when running in the cloud.
+try:
+    import os as _env_os
+
+    for _sec_key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_DRIVE_TOKEN_JSON", "GOOGLE_DRIVE_CREDENTIALS_JSON"):
+        if _sec_key not in _env_os.environ and _sec_key in st.secrets:
+            _env_os.environ[_sec_key] = str(st.secrets[_sec_key])
+except Exception:
+    pass
+
+REPO_ROOT = Path(__file__).resolve().parent
+OUTPUTS_DIR = REPO_ROOT / "outputs"
+UPLOADS_DIR = REPO_ROOT / "uploads"
+DOWNLOADS_DIR = REPO_ROOT / "downloads"
+SAMPLES_DIR = REPO_ROOT / "samples"
+STYLES_DIR = REPO_ROOT / "styles"
+FLOW_DIR = ensure_flow_clips_dir(REPO_ROOT / DEFAULT_FLOW_CLIPS_DIR)
+
+st.set_page_config(
+    page_title="Vertical Reel Maker — AI Video Editor",
+    page_icon="🎬",
+    layout="wide",
+)
+
+
+def _init_state() -> None:
+    if "messages" not in st.session_state:
+        st.session_state.messages = [
+            {
+                "role": "assistant",
+                "content": (
+                    "Welcome! Attach a video in the sidebar (or paste a Google Drive link right here), "
+                    "then **type** or **record your voice** to tell me how to edit it.\n\n"
+                    "Try:\n"
+                    "- *\"Make 5 reels from this video\"*\n"
+                    "- *\"Create 6 reels under 45 seconds with blurred background\"*\n"
+                    "- *\"Edit this video like the previous one\"*"
+                ),
+            }
+        ]
+    if "active_video" not in st.session_state:
+        sample = SAMPLES_DIR / "sample_talk.mp4"
+        st.session_state.active_video = str(sample) if sample.is_file() else ""
+    if "processed_audio_hashes" not in st.session_state:
+        st.session_state.processed_audio_hashes = set()
+    if "latest_reels" not in st.session_state:
+        st.session_state.latest_reels = _load_existing_reels(OUTPUTS_DIR)
+    if "pending_prompt" not in st.session_state:
+        st.session_state.pending_prompt = None
+
+
+def _discover_local_videos() -> List[Path]:
+    exts = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+    found: List[Path] = []
+    for folder in (SAMPLES_DIR, UPLOADS_DIR, DOWNLOADS_DIR):
+        if folder.is_dir():
+            for p in sorted(folder.iterdir()):
+                if p.is_file() and p.suffix.lower() in exts:
+                    found.append(p)
+    return found
+
+
+def _load_existing_reels(output_dir: Path) -> List[dict[str, Any]]:
+    """Load any previously rendered reels from outputs/ so the gallery stays populated."""
+    if not output_dir.is_dir():
+        return []
+    reels: List[dict[str, Any]] = []
+    for sub in sorted(p for p in output_dir.iterdir() if p.is_dir()):
+        video_file = sub / "reel.mp4"
+        if not video_file.is_file():
+            continue
+        meta_file = sub / "metadata.json"
+        srt_file = sub / "captions.srt"
+        meta: dict[str, Any] = {}
+        if meta_file.is_file():
+            try:
+                meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            except Exception:
+                meta = {}
+        gdrive_info = meta.get("google_drive") or {}
+        hook_info = meta.get("hook_detection") or {}
+        reels.append(
+            {
+                "index": meta.get("index", len(reels) + 1),
+                "title": meta.get("title", sub.name),
+                "hook": meta.get("hook", ""),
+                "hook_banner": hook_info.get("bold_caption", ""),
+                "hook_energy": hook_info.get("audio_energy_score"),
+                "summary": meta.get("summary", ""),
+                "duration": meta.get("total_duration_seconds", 0.0),
+                "caption_cues": meta.get("caption_cues", 0),
+                "crop_mode": meta.get("crop_mode", "center"),
+                "video_bitrate": meta.get("video_bitrate", "12M"),
+                "video_path": str(video_file),
+                "srt_path": str(srt_file) if srt_file.is_file() else None,
+                "drive_reel_link": gdrive_info.get("reel_link"),
+                "drive_folder_link": gdrive_info.get("folder_link"),
+            }
+        )
+    return reels
+
+
+def _render_reel_gallery(reels: List[dict[str, Any]], key_prefix: str = "gallery") -> None:
+    if not reels:
+        return
+    cols_per_row = 3
+    for row_start in range(0, len(reels), cols_per_row):
+        row = reels[row_start : row_start + cols_per_row]
+        cols = st.columns(cols_per_row)
+        for col, reel in zip(cols, row):
+            with col:
+                with st.container(border=True):
+                    st.markdown(f"**{reel['index']:02d}. {reel['title']}**")
+                    st.caption(
+                        f"{reel.get('duration', 0):.1f}s  •  1080p H.264 ({reel.get('video_bitrate', '12M')})  •  "
+                        f"{reel.get('crop_mode', 'center')}  •  {reel.get('caption_cues', 0)} captions"
+                    )
+                    if reel.get("hook_banner"):
+                        energy = reel.get("hook_energy")
+                        energy_txt = f" ({int(energy * 100)}% energy)" if isinstance(energy, (int, float)) else ""
+                        st.markdown(f"⚡ **Hook:** `{reel['hook_banner']}`{energy_txt}")
+                    video_path = Path(reel["video_path"])
+                    if video_path.is_file():
+                        st.video(str(video_path))
+                    if reel.get("hook"):
+                        st.caption(f"Hook: *{reel['hook']}*")
+                    if reel.get("drive_reel_link"):
+                        st.markdown(f"[Open Reel on Google Drive]({reel['drive_reel_link']})")
+                    dl_col1, dl_col2 = st.columns(2)
+                    if video_path.is_file():
+                        with dl_col1:
+                            st.download_button(
+                                "Download MP4",
+                                data=video_path.read_bytes(),
+                                file_name=f"{video_path.parent.name}.mp4",
+                                mime="video/mp4",
+                                key=f"{key_prefix}_mp4_{reel['index']}_{video_path.parent.name}",
+                                use_container_width=True,
+                            )
+                    srt_path_str = reel.get("srt_path")
+                    if srt_path_str and Path(srt_path_str).is_file():
+                        with dl_col2:
+                            st.download_button(
+                                "Captions .SRT",
+                                data=Path(srt_path_str).read_bytes(),
+                                file_name=f"{video_path.parent.name}.srt",
+                                mime="text/plain",
+                                key=f"{key_prefix}_srt_{reel['index']}_{video_path.parent.name}",
+                                use_container_width=True,
+                            )
+
+
+def _save_uploaded_video(uploaded_file) -> Path:
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    target = UPLOADS_DIR / uploaded_file.name
+    target.write_bytes(uploaded_file.getbuffer())
+    return target
+
+
+def main() -> None:
+    _init_state()
+    assert_zero_cost_config(llm_provider="auto", whisper_backend="auto", renderer="auto")
+    agent = ReelEditorAgent(
+        output_root=OUTPUTS_DIR,
+        download_dir=DOWNLOADS_DIR,
+        styles_dir=STYLES_DIR,
+        flow_clips_dir=FLOW_DIR,
+    )
+    previous_run = agent.history.get_latest()
+    saved_styles = agent.styles.list_names()
+    latest_style = agent.styles.get_latest()
+    usage_status = FreeTierUsageTracker().get_status()
+
+    # --- Sidebar: Video Source, Defaults & Previous Run Memory ---
+    with st.sidebar:
+        st.header("Video Source")
+
+        uploaded = st.file_uploader(
+            "Upload a video file",
+            type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
+        )
+        if uploaded is not None:
+            saved_path = _save_uploaded_video(uploaded)
+            st.session_state.active_video = str(saved_path)
+
+        source_input = st.text_input(
+            "Or paste a Google Drive link / local path",
+            value=st.session_state.active_video,
+            placeholder="https://drive.google.com/file/d/... or path/to/video.mp4",
+        ).strip()
+        if source_input:
+            st.session_state.active_video = source_input
+
+        local_videos = _discover_local_videos()
+        if local_videos:
+            labels = ["(Keep current selection)"] + [
+                str(p.relative_to(REPO_ROOT)) for p in local_videos
+            ]
+            chosen = st.selectbox("Quick-pick a local video", labels, index=0)
+            if chosen != "(Keep current selection)":
+                st.session_state.active_video = str((REPO_ROOT / chosen).resolve())
+
+        st.divider()
+        st.header("Default Settings (100% Free)")
+
+        st.success(
+            f"🛡️ Cost Guard ON — Free Gemini quota: "
+            f"{usage_status['gemini_requests_today']}/{usage_status['gemini_daily_limit']} today"
+        )
+
+        llm_provider = st.selectbox(
+            "Free AI Brain",
+            options=["auto", "ollama", "gemini", "local"],
+            index=0,
+            help="'auto' picks local Ollama if running, else free-tier Gemini (with quota guard), else offline local.",
+        )
+        renderer_choice = st.selectbox(
+            "Renderer (Open Source)",
+            options=["auto", "hyperframes", "ffmpeg"],
+            index=0,
+            help="HyperFrames (Apache 2.0) + Three.js 3D motion graphics with clean FFmpeg 1080p fallback.",
+        )
+        whisper_model = st.selectbox(
+            "Local Whisper Model (Video & Voice)",
+            options=["tiny", "base", "small", "medium"],
+            index=0,
+        )
+        crop_mode = st.selectbox("Default Framing", options=["center", "blur"], index=0)
+        max_duration = st.slider("Default Max Duration (sec)", 15, 90, 90, step=5)
+        highlight_words = st.checkbox("Active-word yellow caption highlight", value=True)
+        enable_hook = st.checkbox("3–5s Viral Hook Detection (Zoom + Bold Caption + SFX)", value=True)
+        enable_auto_zoom = st.checkbox("Auto-Zoom / Cut Changes Every 3–5s", value=True)
+        use_flow_clips = st.checkbox(
+            "Manual Google Flow AI B-Roll (/flow_clips)",
+            value=False,
+            help="Writes ready-to-paste prompts to flow_clips/FLOW_PROMPTS.md and pauses until you drop clips in /flow_clips.",
+        )
+        video_bitrate = st.selectbox(
+            "1080p H.264 Export Bitrate",
+            options=["12M", "16M", "20M", "8M"],
+            index=0,
+        )
+        upload_drive_default = st.checkbox(
+            "Upload finished reels to Google Drive ('Reels Output')",
+            value=False,
+            help="Free Drive API v3 OAuth (automatically enabled when input is a Drive link).",
+        )
+        drive_folder_name = st.text_input("Drive Output Folder", value=DEFAULT_OUTPUT_FOLDER)
+
+        with st.expander("🩺 Doctor / Free Tools Health Check"):
+            if st.button("Run Doctor Check", use_container_width=True):
+                doc = run_doctor(REPO_ROOT)
+                st.code(doc.format_text(), language="text")
+
+        with st.expander("📱 Phone Home-Screen Shortcut (QR)"):
+            import os as _os
+            import socket as _socket
+
+            space_host = _os.environ.get("SPACE_HOST", "").strip()
+            if space_host:
+                phone_url = f"https://{space_host}"
+                st.success("Running in Free Cloud (works with laptop OFF!)")
+            else:
+                try:
+                    _s = _socket.socket(_socket.AF_INET, _socket.SOCK_DGRAM)
+                    _s.connect(("8.8.8.8", 80))
+                    _ip = _s.getsockname()[0]
+                    _s.close()
+                except Exception:
+                    _ip = "localhost"
+                phone_url = f"http://{_ip}:8501"
+                st.info("Local Wi-Fi mode. Run `deploy_to_phone_cloud.bat` to use with laptop OFF.")
+            st.code(phone_url, language="text")
+            try:
+                import io as _io
+                import qrcode as _qrcode
+
+                _buf = _io.BytesIO()
+                _qrcode.make(phone_url).save(_buf, format="PNG")
+                st.image(_buf.getvalue(), caption="Scan with Samsung Galaxy A56 camera -> Chrome -> Add to Home screen")
+            except Exception:
+                pass
+
+        st.divider()
+        st.header("🎨 Style Copy")
+        selected_style_option = st.selectbox(
+            "Active Style Profile",
+            options=["(None — use default settings)"] + saved_styles,
+            index=0,
+            help="Pick a saved style profile to apply, or say 'edit this video like the previous one' in chat.",
+        )
+        selected_style_name = (
+            None if selected_style_option == "(None — use default settings)" else selected_style_option
+        )
+        with st.expander("Copy Style From a Reference Video"):
+            ref_link = st.text_input(
+                "Reference video link or local path",
+                placeholder="YouTube / TikTok / Drive / direct MP4 link",
+                key="ref_style_link",
+            ).strip()
+            ref_name = st.text_input(
+                "Save style profile as",
+                value="my-youtube-style",
+                key="ref_style_name",
+            ).strip()
+            if st.button("Analyze & Save Style", use_container_width=True):
+                if not ref_link:
+                    st.warning("Paste a reference video link or local path first.")
+                else:
+                    with st.spinner(f"Analyzing reference video style for '{ref_name}'..."):
+                        try:
+                            prof, saved_json = analyze_reference_video(
+                                source=ref_link,
+                                profile_name=normalize_profile_name(ref_name or "custom-style"),
+                                styles_dir=STYLES_DIR,
+                                download_dir=DOWNLOADS_DIR / "references",
+                                llm_provider=llm_provider,
+                                save_profile=True,
+                            )
+                            st.success(f"Saved `{prof.name}` -> `{saved_json.name if saved_json else ''}`")
+                            st.caption(prof.describe())
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"Style analysis failed: {exc}")
+
+        st.divider()
+        st.header("Previous Edit Memory")
+        if latest_style is not None:
+            st.info(f"Latest style profile: **`{latest_style.name}`**")
+            st.caption(latest_style.describe())
+        if previous_run is not None:
+            st.success(f"Last edited: **{Path(previous_run.source_video).name}**")
+            st.caption(previous_run.settings.describe())
+            st.caption(f"Last instruction: *\"{previous_run.user_instruction}\"*")
+        elif latest_style is None:
+            st.info("No previous edit or style profile yet. Copy a style or run an edit to enable *\"edit like the previous one\"*.")
+
+    # --- Main Area ---
+    st.title("🎬 Vertical Reel Maker")
+
+    # Mobile-friendly direct video upload & Drive link picker right on the main page
+    with st.expander("📤 Upload Video or Paste Google Drive Link", expanded=not bool(st.session_state.active_video)):
+        main_uploaded = st.file_uploader(
+            "Pick a video from your phone or computer",
+            type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
+            key="main_video_uploader",
+        )
+        if main_uploaded is not None:
+            saved_path = _save_uploaded_video(main_uploaded)
+            st.session_state.active_video = str(saved_path)
+
+        main_link = st.text_input(
+            "Or paste a Google Drive link / local file path",
+            value="",
+            placeholder="https://drive.google.com/file/d/.../view?usp=sharing",
+            key="main_video_link",
+        ).strip()
+        if main_link:
+            st.session_state.active_video = main_link
+
+    active_video = st.session_state.active_video
+    if active_video:
+        badge = "Google Drive Link" if is_drive_url(active_video) else Path(active_video).name
+        st.caption(f"Active video: `{badge}`")
+    else:
+        st.warning("No video selected yet — upload one above or paste a Google Drive link in chat.")
+
+    # Manual Google Flow AI B-roll drop zone (free daily credits, ZERO automation)
+    existing_flow = load_flow_manifest(FLOW_DIR)
+    if existing_flow is not None and existing_flow.requests:
+        pending_n = len(existing_flow.pending_requests)
+        label = (
+            f"🎞️ Google Flow AI B-Roll ({len(existing_flow.requests) - pending_n}/{len(existing_flow.requests)} clips ready in /flow_clips)"
+        )
+        with st.expander(label, expanded=(pending_n > 0)):
+            st.caption(
+                f"Generate clips manually in **Google Flow** (free daily credits) using the prompts in "
+                f"`flow_clips/FLOW_PROMPTS.md`, then drop or upload the `.mp4` files below."
+            )
+            flow_uploads = st.file_uploader(
+                "Drop downloaded Google Flow clips into /flow_clips",
+                type=["mp4", "mov", "webm", "mkv"],
+                accept_multiple_files=True,
+                key="flow_clips_uploader",
+            )
+            if flow_uploads:
+                for fu in flow_uploads:
+                    (FLOW_DIR / fu.name).write_bytes(fu.getbuffer())
+                st.success(f"Saved {len(flow_uploads)} clip(s) to `/flow_clips`!")
+                st.rerun()
+            for r in existing_flow.requests:
+                status_icon = "✅" if r.matched_local_path else "⏳"
+                st.markdown(
+                    f"{status_icon} **`{r.expected_filename}`** ({r.duration_seconds:.0f}s, {r.aspect_ratio} @ {r.insert_at_seconds:.1f}s)"
+                )
+                st.code(r.flow_prompt, language="text")
+            if pending_n == 0 and st.button("▶️ Resume Edit With Flow Clips", use_container_width=True):
+                st.session_state.pending_prompt = "resume edit with flow clips"
+
+    # Quick-start prompt chips
+    quick_cols = st.columns(4)
+    quick_prompts = [
+        "Make 5 reels from this video",
+        "Make 5 reels under 45s with blur background",
+        "Edit this video like the previous one",
+        "What settings did we use last time?",
+    ]
+    for col, q_text in zip(quick_cols, quick_prompts):
+        with col:
+            if st.button(q_text, use_container_width=True):
+                st.session_state.pending_prompt = q_text
+
+    # Chat history
+    for msg_idx, msg in enumerate(st.session_state.messages):
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg.get("reels"):
+                _render_reel_gallery(msg["reels"], key_prefix=f"msg_{msg_idx}")
+
+    # Voice input + Text chat box
+    voice_col, hint_col = st.columns([1.4, 2.6])
+    with voice_col:
+        recorded_audio = st.audio_input("🎤 Record voice instruction (transcribed with Whisper)")
+    with hint_col:
+        st.caption(
+            "Speak naturally (e.g., *\"Make 5 reels from this video\"* or "
+            "*\"Edit this video like the previous one\"*). Your voice is transcribed with "
+            "Whisper and handled identically to typed chat messages."
+        )
+
+    typed_prompt = st.chat_input(
+        "Type an instruction or paste a Google Drive link (e.g. 'Make 5 reels from this video')..."
+    )
+
+    instruction_text: Optional[str] = None
+    input_source_label: Optional[str] = None
+
+    if typed_prompt and typed_prompt.strip():
+        instruction_text = typed_prompt.strip()
+        input_source_label = "typed"
+    elif st.session_state.pending_prompt:
+        instruction_text = st.session_state.pending_prompt
+        st.session_state.pending_prompt = None
+        input_source_label = "typed"
+    elif recorded_audio is not None:
+        audio_bytes = recorded_audio.getvalue()
+        audio_hash = hashlib.sha256(audio_bytes).hexdigest()
+        if audio_bytes and audio_hash not in st.session_state.processed_audio_hashes:
+            st.session_state.processed_audio_hashes.add(audio_hash)
+            with st.spinner("Transcribing your voice instruction with Whisper..."):
+                try:
+                    transcribed = transcribe_audio(
+                        audio_bytes,
+                        model_size=whisper_model,
+                        filename_hint=getattr(recorded_audio, "name", "voice_note.wav") or "voice_note.wav",
+                    )
+                except Exception as exc:
+                    st.error(f"Could not transcribe voice recording: {exc}")
+                    transcribed = ""
+            if transcribed:
+                instruction_text = transcribed
+                input_source_label = "voice"
+            else:
+                st.warning("No speech detected in the voice recording. Please try again.")
+
+    if instruction_text:
+        display_user_msg = (
+            f"🎤 *(Voice transcribed)* {instruction_text}"
+            if input_source_label == "voice"
+            else instruction_text
+        )
+        st.session_state.messages.append({"role": "user", "content": display_user_msg})
+        with st.chat_message("user"):
+            st.markdown(display_user_msg)
+
+        base_settings = EditSettings(
+            min_stories=5,
+            max_stories=10,
+            max_duration=float(max_duration),
+            crop_mode=crop_mode,
+            highlight_active_word=highlight_words,
+            enable_hook_detection=enable_hook,
+            enable_hook_zoom=enable_hook,
+            enable_hook_sfx=enable_hook,
+            enable_auto_zoom=enable_auto_zoom,
+            renderer=renderer_choice,
+            use_flow_clips=use_flow_clips,
+            video_bitrate=video_bitrate,
+            style_profile_name=selected_style_name,
+            whisper_model=whisper_model,
+            llm_provider=llm_provider,
+            upload_to_drive=True if upload_drive_default else None,
+            drive_folder_name=drive_folder_name.strip() or DEFAULT_OUTPUT_FOLDER,
+        )
+
+        with st.chat_message("assistant"):
+            progress_bar = st.progress(0.0, text="Understanding your instruction...")
+            status_box = st.status("Working on your request...", expanded=True)
+            log_lines: List[str] = []
+
+            def on_progress(pct: float, message: str) -> None:
+                progress_bar.progress(pct, text=message)
+                log_lines.append(message)
+                status_box.write(message)
+
+            try:
+                response = agent.handle_instruction(
+                    instruction=instruction_text,
+                    active_video=st.session_state.active_video or None,
+                    base_settings=base_settings,
+                    chat_history=[
+                        {"role": m["role"], "content": m["content"]}
+                        for m in st.session_state.messages
+                    ],
+                    progress_callback=on_progress,
+                )
+                if response.ran_pipeline:
+                    progress_bar.progress(1.0, text="All reels rendered!")
+                    status_box.update(
+                        label=f"Completed — {len(response.results)} reels ready!",
+                        state="complete",
+                        expanded=False,
+                    )
+                else:
+                    progress_bar.empty()
+                    status_box.update(label="Ready", state="complete", expanded=False)
+
+                st.markdown(response.reply)
+
+                rendered_cards: List[dict[str, Any]] = []
+                if response.ran_pipeline:
+                    # Update active video if user pasted a Drive link or path directly in chat.
+                    if response.decision and response.decision.video_source:
+                        st.session_state.active_video = response.decision.video_source
+
+                    for item in response.results:
+                        meta: dict[str, Any] = {}
+                        if item.metadata_path.is_file():
+                            try:
+                                meta = json.loads(item.metadata_path.read_text(encoding="utf-8"))
+                            except Exception:
+                                meta = {}
+                        hook_info = meta.get("hook_detection") or {}
+                        rendered_cards.append(
+                            {
+                                "index": item.index,
+                                "title": item.title,
+                                "hook": meta.get("hook", ""),
+                                "hook_banner": hook_info.get("bold_caption", ""),
+                                "hook_energy": hook_info.get("audio_energy_score"),
+                                "summary": meta.get("summary", ""),
+                                "duration": item.duration,
+                                "caption_cues": item.caption_count,
+                                "crop_mode": meta.get("crop_mode", base_settings.crop_mode),
+                                "video_bitrate": meta.get("video_bitrate", base_settings.video_bitrate),
+                                "video_path": str(item.video_path),
+                                "srt_path": str(item.srt_path),
+                                "drive_reel_link": item.drive_reel_link,
+                                "drive_folder_link": item.drive_folder_link,
+                            }
+                        )
+                    st.session_state.latest_reels = rendered_cards
+                    _render_reel_gallery(rendered_cards, key_prefix=f"run_{len(st.session_state.messages)}")
+
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": response.reply,
+                        "reels": rendered_cards if rendered_cards else None,
+                    }
+                )
+            except Exception as exc:
+                progress_bar.empty()
+                status_box.update(label="Error during editing", state="error", expanded=True)
+                err_msg = f"Error: {exc}"
+                st.error(err_msg)
+                st.session_state.messages.append({"role": "assistant", "content": err_msg})
+
+    # Always show the latest finished reels gallery below the chat
+    if st.session_state.latest_reels:
+        st.divider()
+        st.subheader(f"Finished Reels ({len(st.session_state.latest_reels)})")
+        _render_reel_gallery(st.session_state.latest_reels, key_prefix="latest_gallery")
+
+
+if __name__ == "__main__":
+    main()

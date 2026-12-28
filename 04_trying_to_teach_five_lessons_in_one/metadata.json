@@ -1,0 +1,25 @@
+{
+  "index": 4,
+  "folder": "04_trying_to_teach_five_lessons_in_one",
+  "title": "Trying to teach five lessons in one",
+  "hook": "Trying to teach five lessons in one short video confuses the viewer.",
+  "summary": "Trying to teach five lessons in one short video confuses the viewer. Pick one sharp story angle, cut every tangent, and land on one memorable takeaway. Simple focused clips get shared far more often than crowded lectures...",
+  "total_duration_seconds": 13.0,
+  "resolution": "1080x1920",
+  "aspect_ratio": "9:16",
+  "crop_mode": "center",
+  "caption_cues": 10,
+  "source_video": "C:\\Users\\Kofmen\\OneDrive\\Documents\\CBN VIDEO EDITOR\\samples\\sample_talk.mp4",
+  "segments": [
+    {
+      "start": 55.2,
+      "end": 68.2,
+      "reason": "Contiguous story arc extracted by pause-aware segmentation."
+    }
+  ],
+  "files": {
+    "reel": "reel.mp4",
+    "srt": "captions.srt",
+    "ass": "captions.ass"
+  }
+}

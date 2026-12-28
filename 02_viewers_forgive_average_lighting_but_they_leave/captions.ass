@@ -1,0 +1,54 @@
+[Script Info]
+Title: Vertical Reel Captions
+ScriptType: v4.00+
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: ReelCaption,Arial,74,&H00FFFFFF,&H0000EAFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,70,70,290,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.03,ReelCaption,,0,0,0,,{\c&H0000EAFF&}VIEWERS{\c&H00FFFFFF&} FORGIVE AVERAGE
+Dialogue: 0,0:00:00.00,0:00:00.12,ReelCaption,,0,0,0,,VIEWERS {\c&H0000EAFF&}FORGIVE{\c&H00FFFFFF&} AVERAGE
+Dialogue: 0,0:00:00.12,0:00:00.56,ReelCaption,,0,0,0,,VIEWERS FORGIVE {\c&H0000EAFF&}AVERAGE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:00.56,0:00:01.70,ReelCaption,,0,0,0,,{\c&H0000EAFF&}LIGHTING,{\c&H00FFFFFF&} BUT THEY LEAVE
+Dialogue: 0,0:00:01.70,0:00:01.85,ReelCaption,,0,0,0,,LIGHTING, {\c&H0000EAFF&}BUT{\c&H00FFFFFF&} THEY LEAVE
+Dialogue: 0,0:00:01.85,0:00:02.05,ReelCaption,,0,0,0,,LIGHTING, BUT {\c&H0000EAFF&}THEY{\c&H00FFFFFF&} LEAVE
+Dialogue: 0,0:00:02.05,0:00:02.31,ReelCaption,,0,0,0,,LIGHTING, BUT THEY {\c&H0000EAFF&}LEAVE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:02.31,0:00:03.00,ReelCaption,,0,0,0,,{\c&H0000EAFF&}IMMEDIATELY{\c&H00FFFFFF&} IF YOUR AUDIO
+Dialogue: 0,0:00:03.00,0:00:03.20,ReelCaption,,0,0,0,,IMMEDIATELY {\c&H0000EAFF&}IF{\c&H00FFFFFF&} YOUR AUDIO
+Dialogue: 0,0:00:03.20,0:00:03.23,ReelCaption,,0,0,0,,IMMEDIATELY IF {\c&H0000EAFF&}YOUR{\c&H00FFFFFF&} AUDIO
+Dialogue: 0,0:00:03.20,0:00:03.45,ReelCaption,,0,0,0,,IMMEDIATELY IF YOUR {\c&H0000EAFF&}AUDIO{\c&H00FFFFFF&}
+Dialogue: 0,0:00:03.69,0:00:03.87,ReelCaption,,0,0,0,,ECHOES.
+Dialogue: 0,0:00:04.70,0:00:04.73,ReelCaption,,0,0,0,,{\c&H0000EAFF&}PLACE{\c&H00FFFFFF&} A SIMPLE LAPEL
+Dialogue: 0,0:00:04.70,0:00:04.73,ReelCaption,,0,0,0,,PLACE {\c&H0000EAFF&}A{\c&H00FFFFFF&} SIMPLE LAPEL
+Dialogue: 0,0:00:04.70,0:00:04.82,ReelCaption,,0,0,0,,PLACE A {\c&H0000EAFF&}SIMPLE{\c&H00FFFFFF&} LAPEL
+Dialogue: 0,0:00:04.82,0:00:05.02,ReelCaption,,0,0,0,,PLACE A SIMPLE {\c&H0000EAFF&}LAPEL{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.02,0:00:05.69,ReelCaption,,0,0,0,,{\c&H0000EAFF&}MICROPHONE{\c&H00FFFFFF&} CLOSE TO YOUR
+Dialogue: 0,0:00:05.69,0:00:06.05,ReelCaption,,0,0,0,,MICROPHONE {\c&H0000EAFF&}CLOSE{\c&H00FFFFFF&} TO YOUR
+Dialogue: 0,0:00:06.05,0:00:06.15,ReelCaption,,0,0,0,,MICROPHONE CLOSE {\c&H0000EAFF&}TO{\c&H00FFFFFF&} YOUR
+Dialogue: 0,0:00:06.15,0:00:06.41,ReelCaption,,0,0,0,,MICROPHONE CLOSE TO {\c&H0000EAFF&}YOUR{\c&H00FFFFFF&}
+Dialogue: 0,0:00:06.41,0:00:06.81,ReelCaption,,0,0,0,,{\c&H0000EAFF&}COLLAR{\c&H00FFFFFF&} AND RECORD IN
+Dialogue: 0,0:00:06.81,0:00:07.01,ReelCaption,,0,0,0,,COLLAR {\c&H0000EAFF&}AND{\c&H00FFFFFF&} RECORD IN
+Dialogue: 0,0:00:07.01,0:00:07.41,ReelCaption,,0,0,0,,COLLAR AND {\c&H0000EAFF&}RECORD{\c&H00FFFFFF&} IN
+Dialogue: 0,0:00:07.41,0:00:07.54,ReelCaption,,0,0,0,,COLLAR AND RECORD {\c&H0000EAFF&}IN{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.54,0:00:07.86,ReelCaption,,0,0,0,,{\c&H0000EAFF&}A{\c&H00FFFFFF&} SOFT ROOM.
+Dialogue: 0,0:00:07.86,0:00:07.89,ReelCaption,,0,0,0,,A {\c&H0000EAFF&}SOFT{\c&H00FFFFFF&} ROOM.
+Dialogue: 0,0:00:07.86,0:00:08.40,ReelCaption,,0,0,0,,A SOFT {\c&H0000EAFF&}ROOM.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.10,0:00:09.13,ReelCaption,,0,0,0,,{\c&H0000EAFF&}CLEAN{\c&H00FFFFFF&} VOICE CLARITY KEEPS
+Dialogue: 0,0:00:09.10,0:00:09.22,ReelCaption,,0,0,0,,CLEAN {\c&H0000EAFF&}VOICE{\c&H00FFFFFF&} CLARITY KEEPS
+Dialogue: 0,0:00:09.22,0:00:09.53,ReelCaption,,0,0,0,,CLEAN VOICE {\c&H0000EAFF&}CLARITY{\c&H00FFFFFF&} KEEPS
+Dialogue: 0,0:00:09.53,0:00:09.81,ReelCaption,,0,0,0,,CLEAN VOICE CLARITY {\c&H0000EAFF&}KEEPS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.81,0:00:10.26,ReelCaption,,0,0,0,,{\c&H0000EAFF&}PEOPLE{\c&H00FFFFFF&} WATCHING ALL THE
+Dialogue: 0,0:00:10.26,0:00:10.72,ReelCaption,,0,0,0,,PEOPLE {\c&H0000EAFF&}WATCHING{\c&H00FFFFFF&} ALL THE
+Dialogue: 0,0:00:10.72,0:00:10.91,ReelCaption,,0,0,0,,PEOPLE WATCHING {\c&H0000EAFF&}ALL{\c&H00FFFFFF&} THE
+Dialogue: 0,0:00:10.91,0:00:11.10,ReelCaption,,0,0,0,,PEOPLE WATCHING ALL {\c&H0000EAFF&}THE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.10,0:00:11.29,ReelCaption,,0,0,0,,{\c&H0000EAFF&}WAY{\c&H00FFFFFF&} TO THE FINAL
+Dialogue: 0,0:00:11.29,0:00:11.42,ReelCaption,,0,0,0,,WAY {\c&H0000EAFF&}TO{\c&H00FFFFFF&} THE FINAL
+Dialogue: 0,0:00:11.42,0:00:11.61,ReelCaption,,0,0,0,,WAY TO {\c&H0000EAFF&}THE{\c&H00FFFFFF&} FINAL
+Dialogue: 0,0:00:11.61,0:00:11.92,ReelCaption,,0,0,0,,WAY TO THE {\c&H0000EAFF&}FINAL{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.92,0:00:12.60,ReelCaption,,0,0,0,,SECOND.
