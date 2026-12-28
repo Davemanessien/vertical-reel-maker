@@ -34,6 +34,7 @@ _FILE_ID_PATTERNS = (
     re.compile(r"/file/d/([a-zA-Z0-9_-]{10,})"),
     re.compile(r"/d/([a-zA-Z0-9_-]{10,})"),
 )
+_FOLDER_ID_PATTERN = re.compile(r"/folders/([a-zA-Z0-9_-]{10,})")
 
 
 @dataclass
@@ -81,6 +82,21 @@ def is_drive_url(value: str) -> bool:
     parsed = urlparse(text)
     host = (parsed.hostname or "").lower()
     return host in _DRIVE_HOSTS or host.endswith(".drive.google.com")
+
+
+def is_drive_folder_url(value: str) -> bool:
+    """Return True if `value` is a Google Drive folder link (e.g. drive.google.com/drive/folders/<ID>)."""
+    if not is_drive_url(value):
+        return False
+    return bool(_FOLDER_ID_PATTERN.search(urlparse(value.strip()).path))
+
+
+def extract_drive_folder_id(url: str) -> str:
+    """Extract the folder ID from a Google Drive folder sharing URL."""
+    match = _FOLDER_ID_PATTERN.search(urlparse((url or "").strip()).path)
+    if not match:
+        raise ValueError(f"Could not extract a Google Drive folder ID from URL: {url}")
+    return match.group(1)
 
 
 def extract_drive_file_id(url_or_id: str) -> str:
@@ -262,6 +278,42 @@ class GoogleDriveClient:
 
         print(f"      Saved source video to: {dest_path}")
         return dest_path
+
+    def download_folder_videos(
+        self,
+        folder_url: str,
+        dest_dir: Path,
+        max_videos: int = 20,
+    ) -> List[Path]:
+        """Download up to `max_videos` video files from a Google Drive folder link."""
+        folder_id = extract_drive_folder_id(folder_url)
+        query = (
+            f"'{_escape_drive_query(folder_id)}' in parents and "
+            "mimeType contains 'video/' and trashed = false"
+        )
+        resp = (
+            self.service.files()
+            .list(
+                q=query,
+                spaces="drive",
+                orderBy="name",
+                fields="files(id, name, mimeType, size)",
+                pageSize=max(1, min(50, int(max_videos))),
+                includeItemsFromAllDrives=True,
+                supportsAllDrives=True,
+            )
+            .execute()
+        )
+        items = resp.get("files") or []
+        if not items:
+            raise RuntimeError(
+                f"No video files were found inside Google Drive folder '{folder_id}'. "
+                "Make sure the folder contains .mp4/.mov clips and your Drive account has access."
+            )
+        downloaded: List[Path] = []
+        for item in items[:max_videos]:
+            downloaded.append(self.download_video(item["id"], dest_dir))
+        return downloaded
 
     def get_or_create_folder(
         self,

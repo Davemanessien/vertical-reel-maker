@@ -20,6 +20,7 @@ from reel_maker.gdrive import (
     DEFAULT_OUTPUT_FOLDER,
     DriveUploadSummary,
     GoogleDriveClient,
+    is_drive_folder_url,
     is_drive_url,
     print_share_links,
 )
@@ -152,7 +153,8 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
     if not raw_sources:
         raise ValueError("No video path or Google Drive link provided.")
 
-    is_multi_clip = len(raw_sources) >= 2
+    any_drive_folder = any(is_drive_folder_url(src) for src in raw_sources)
+    is_multi_clip = len(raw_sources) >= 2 or any_drive_folder
     raw_source = raw_sources[0]
     any_drive_input = any(is_drive_url(src) for src in raw_sources)
     is_drive_input = is_drive_url(raw_source)
@@ -235,7 +237,10 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
                     token_path=config.drive_token_path,
                 )
         for src in raw_sources:
-            if is_drive_url(src):
+            if is_drive_folder_url(src):
+                assert drive_client is not None
+                resolved_clips.extend(drive_client.download_folder_videos(src, config.download_dir, max_videos=20))
+            elif is_drive_url(src):
                 assert drive_client is not None
                 resolved_clips.append(drive_client.download_video(src, config.download_dir))
             else:
@@ -243,6 +248,7 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
                 if not p.is_file():
                     raise FileNotFoundError(f"Video file not found: {p}")
                 resolved_clips.append(p)
+        resolved_clips = resolved_clips[:20]
 
         reel_count = config.min_stories if config.min_stories == config.max_stories else 1
         next_step(

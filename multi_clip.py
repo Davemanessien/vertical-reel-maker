@@ -8,6 +8,7 @@ and hand the assembled timeline into the full zero-cost HyperFrames + FFmpeg + W
 
 from __future__ import annotations
 
+import gc
 import json
 import subprocess
 import tempfile
@@ -348,13 +349,12 @@ def plan_multi_clip_reels(
     max_duration = max(6.0, float(max_duration))
     reel_count = max(1, min(10, int(reel_count)))
 
-    # Decide ideal per-shot duration so EVERY selected clip gets represented cleanly!
-    if preferred_cut_length and 1.8 <= preferred_cut_length <= 8.0:
+    # Decide ideal per-shot duration so EVERY selected clip (up to 20 clips!) gets represented cleanly!
+    if preferred_cut_length and 1.5 <= preferred_cut_length <= 8.0:
         target_shot = float(preferred_cut_length)
     else:
-        # Aim for ~3.5-5.5s per clip, scaling down cleanly if user selected 15+ clips for a 30s reel.
         raw_budget = max_duration / max(1, n_clips + (1 if enable_hook else 0))
-        target_shot = max(2.0, min(6.0, raw_budget))
+        target_shot = max(1.5, min(6.0, raw_budget))
 
     per_clip_candidates: List[List[ClipShotCandidate]] = []
     for idx, vp in enumerate(video_paths):
@@ -370,6 +370,8 @@ def plan_multi_clip_reels(
             max_candidates=max(2, reel_count),
         )
         per_clip_candidates.append(cands)
+        # Free per-clip frame buffers immediately so scoring 20 clips stays flat in RAM on Streamlit Cloud.
+        gc.collect()
 
     plans: List[EventReelPlan] = []
     focus_label = (custom_instructions or "").strip()
@@ -430,7 +432,7 @@ def plan_multi_clip_reels(
         current_dur = sum(s.duration for s in assembled)
         bonus_shots.sort(key=lambda s: s.total_score, reverse=True)
         for b in bonus_shots:
-            if current_dur + b.duration <= max_duration * 0.92 and len(assembled) < 16:
+            if current_dur + b.duration <= max_duration * 0.92 and len(assembled) < 24:
                 assembled.append(b)
                 current_dur += b.duration
 
