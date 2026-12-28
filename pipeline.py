@@ -92,6 +92,7 @@ class PipelineConfig:
     enable_hook_zoom: bool = True
     enable_hook_sfx: bool = True
     enable_auto_zoom: bool = True
+    color_grade: str = "none"
     # Optional reusable style profile (name, JSON path, or StyleProfile instance)
     style_profile: Optional[Union[str, Path, StyleProfile]] = None
     styles_dir: Path = DEFAULT_STYLES_DIR
@@ -311,6 +312,7 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
                 bg_music_energy=bg_music_energy,
                 bg_music_tempo_bpm=bg_music_tempo,
                 bg_music_track_path=bg_music_track,
+                color_grade=config.color_grade,
                 renderer_preference=config.renderer,
                 enable_3d_motion=config.enable_3d_motion,
                 active_style=active_style,
@@ -583,6 +585,7 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
             bg_music_tempo_bpm=bg_music_tempo,
             bg_music_track_path=bg_music_track,
             flow_broll_clips=story_flow_clips,
+            color_grade=config.color_grade,
             font_name=caption_font_name,
             font_size=caption_font_size,
             primary_color_hex=caption_primary_hex,
@@ -609,6 +612,7 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
             "video_bitrate": config.video_bitrate,
             "audio_bitrate": config.audio_bitrate,
             "crop_mode": render_crop_mode,
+            "color_grade": config.color_grade,
             "auto_zoom": zoom_enabled,
             "style_profile": active_style.name if active_style else None,
             "flow_clips_used": [str(p) for (p, _, _) in story_flow_clips],
