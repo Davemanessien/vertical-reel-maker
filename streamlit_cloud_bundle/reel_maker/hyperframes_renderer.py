@@ -329,6 +329,7 @@ def render_reel_with_hyperframes(
     bg_music_tempo_bpm: Optional[float] = None,
     bg_music_track_path: Optional[Path] = None,
     flow_broll_clips: Optional[List[tuple[Path, float, float]]] = None,
+    color_grade: str = "none",
     font_name: str = "Arial",
     font_size: int = 74,
     primary_color_hex: str = "#FFFFFF",
@@ -427,6 +428,7 @@ def render_reel_with_hyperframes(
                 bg_music_tempo_bpm=bg_music_tempo_bpm,
                 bg_music_track_path=bg_music_track_path,
                 flow_broll_clips=flow_broll_clips,
+                color_grade=color_grade,
             )
 
             tmp_html = tmp / "index.html"
@@ -582,5 +584,6 @@ def render_reel_with_hyperframes(
         bg_music_tempo_bpm=bg_music_tempo_bpm,
         bg_music_track_path=bg_music_track_path,
         flow_broll_clips=flow_broll_clips,
+        color_grade=color_grade,
     )
     return output_path, "ffmpeg-1080p+hyperframes-project", comp_html_path

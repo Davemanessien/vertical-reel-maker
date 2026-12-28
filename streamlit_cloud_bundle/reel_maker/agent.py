@@ -13,6 +13,7 @@ from typing import Any, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from reel_maker.ai_brain import FreeAIBrain
+from reel_maker.color_grade import COLOR_GRADE_PRESETS, normalize_color_grade, parse_color_grade_from_text
 from reel_maker.cost_guard import CostGuardError, assert_zero_cost_config
 from reel_maker.flow_clips import DEFAULT_FLOW_CLIPS_DIR, FlowClipManifest, ensure_flow_clips_dir
 from reel_maker.gdrive import DEFAULT_OUTPUT_FOLDER, GoogleDriveClient, is_drive_url
@@ -59,6 +60,7 @@ class EditSettings(BaseModel):
     enable_hook_zoom: bool = True
     enable_hook_sfx: bool = True
     enable_auto_zoom: bool = True
+    color_grade: str = "none"
     renderer: Literal["auto", "hyperframes", "ffmpeg"] = "auto"
     use_flow_clips: bool = False
     style_profile_name: Optional[str] = None
@@ -77,6 +79,8 @@ class EditSettings(BaseModel):
         hl = "active-word highlight ON" if self.highlight_active_word else "plain captions"
         hook_str = ", 3-5s hook+SFX" if self.enable_hook_detection else ""
         zoom_str = ", 3-5s auto-zoom" if self.enable_auto_zoom else ""
+        grade_key = normalize_color_grade(self.color_grade)
+        grade_str = f", color grade '{COLOR_GRADE_PRESETS[grade_key].label}'" if grade_key != "none" else ""
         style_str = f", style profile '{self.style_profile_name}'" if self.style_profile_name else ""
         drive = (
             f", upload to Drive '{self.drive_folder_name}'"
@@ -86,7 +90,7 @@ class EditSettings(BaseModel):
         notes = f", focus: '{self.custom_instructions}'" if self.custom_instructions else ""
         return (
             f"{count_label}, max {self.max_duration:.0f}s, {self.crop_mode} 9:16 1080p ({self.video_bitrate} H.264), "
-            f"{self.font_size}px captions ({hl}){hook_str}{zoom_str}{style_str}{drive}{notes}"
+            f"{self.font_size}px captions ({hl}){hook_str}{zoom_str}{grade_str}{style_str}{drive}{notes}"
         )
 
 
@@ -168,6 +172,7 @@ class AgentDecision(BaseModel):
     enable_hook_detection: Optional[bool] = None
     enable_auto_zoom: Optional[bool] = None
     enable_hook_sfx: Optional[bool] = None
+    color_grade: Optional[str] = None
     use_flow_clips: Optional[bool] = None
     upload_to_drive: Optional[bool] = None
     drive_folder_name: Optional[str] = None
@@ -498,6 +503,8 @@ def _parse_instruction_local(
     if re.search(r"\b(no|without|disable|mute)\s+(sound\s+effects?|sfx|sound\s+emphasis)\b", lower):
         enable_hook_sfx = False
 
+    color_grade = parse_color_grade_from_text(text)
+
     use_flow_clips: Optional[bool] = None
     if re.search(r"\b(flow|ai\s+b-?roll|ai\s+clips?|ai\s+footage|flow_clips|resume\s+edit)\b", lower):
         use_flow_clips = True
@@ -525,6 +532,7 @@ def _parse_instruction_local(
         use_previous
         or extracted_style_name is not None
         or use_flow_clips is not None
+        or color_grade is not None
         or min_stories is not None
         or max_duration is not None
         or crop_mode is not None
@@ -580,6 +588,7 @@ def _parse_instruction_local(
         enable_hook_detection=enable_hook_detection,
         enable_auto_zoom=enable_auto_zoom,
         enable_hook_sfx=enable_hook_sfx,
+        color_grade=color_grade,
         use_flow_clips=use_flow_clips,
         upload_to_drive=upload_to_drive,
         reuse_transcript=reuse_transcript,
@@ -741,6 +750,8 @@ class ReelEditorAgent:
             merged.enable_auto_zoom = decision.enable_auto_zoom
         if decision.enable_hook_sfx is not None:
             merged.enable_hook_sfx = decision.enable_hook_sfx
+        if decision.color_grade is not None:
+            merged.color_grade = normalize_color_grade(decision.color_grade)
         if decision.use_flow_clips is not None:
             merged.use_flow_clips = decision.use_flow_clips
         if decision.upload_to_drive is not None:
@@ -925,6 +936,7 @@ class ReelEditorAgent:
             enable_hook_zoom=effective.enable_hook_zoom,
             enable_hook_sfx=effective.enable_hook_sfx,
             enable_auto_zoom=effective.enable_auto_zoom,
+            color_grade=normalize_color_grade(effective.color_grade),
             style_profile=effective.style_profile_name,
             styles_dir=self.styles.styles_dir,
             renderer=effective.renderer,

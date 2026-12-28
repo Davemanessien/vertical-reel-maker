@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
+from reel_maker.color_grade import get_color_grade_filter
 from reel_maker.ffmpeg_utils import MediaInfo, escape_ffmpeg_filter_path, get_ffmpeg_path
 from reel_maker.models import StoryAngle
 
@@ -238,6 +239,7 @@ def render_vertical_reel(
     bg_music_tempo_bpm: Optional[float] = None,
     bg_music_track_path: Optional[Path] = None,
     flow_broll_clips: Optional[List[tuple[Path, float, float]]] = None,
+    color_grade: str = "none",
 ) -> Path:
     """Trim, stitch, splice optional manual Google Flow B-roll clips, apply style/hook FX + auto-zoom + music, burn captions, and encode high-bitrate H.264."""
     if not story.segments:
@@ -387,6 +389,12 @@ def render_vertical_reel(
             f"d=1:s={width}x{height}:fps={fps},setsar=1[vzoom]"
         )
         current_video = "vzoom"
+
+    # Apply free FFmpeg color grading preset BEFORE captions so subtitles stay crisp and un-tinted.
+    grade_vf = get_color_grade_filter(color_grade)
+    if grade_vf:
+        filter_parts.append(f"[{current_video}]{grade_vf}[vgrade]")
+        current_video = "vgrade"
 
     # Burn in styled ASS captions (including bold opening hook banner when present).
     if ass_path is not None and Path(ass_path).is_file():

@@ -44,7 +44,7 @@ class DoctorReport:
     def format_text(self) -> str:
         lines = [
             "=" * 74,
-            "  VERTICAL REEL MAKER — ZERO-COST DOCTOR / HEALTH CHECK",
+            "  CONCISE REEL MAKER — ZERO-COST DOCTOR / HEALTH CHECK",
             "=" * 74,
         ]
         for c in self.checks:
