@@ -273,11 +273,7 @@ def _save_uploaded_video(uploaded_file, dest_dir: Optional[Path] = None) -> Path
 
     uploaded_file.seek(0)
     with target.open("wb") as fh:
-        while True:
-            chunk = uploaded_file.read(2 * 1024 * 1024)
-            if not chunk:
-                break
-            fh.write(chunk)
+        shutil.copyfileobj(uploaded_file, fh, length=4 * 1024 * 1024)
     return target
 
 
@@ -347,22 +343,7 @@ def main() -> None:
 
         st.divider()
         st.header("Video Source(s)")
-
-        uploaded_sidebar = st.file_uploader(
-            f"Add clips (up to {MAX_EVENT_CLIPS} total — auto-saved to queue)",
-            type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
-            accept_multiple_files=True,
-            key=f"sidebar_video_uploader_{nonce}",
-        )
-        if uploaded_sidebar:
-            remaining = max(0, MAX_EVENT_CLIPS - len(st.session_state.active_videos))
-            if remaining > 0:
-                saved_paths = [str(_save_uploaded_video(f)) for f in uploaded_sidebar[:remaining]]
-                _add_active_videos(saved_paths)
-            # Flush uploader widget immediately so Streamlit frees upload RAM (prevents mobile 'Connecting...' drops!)
-            st.session_state.uploader_nonce = nonce + 1
-            gc.collect()
-            st.rerun()
+        st.caption("Upload phone videos on the main screen, or paste Google Drive links below.")
 
         source_input = st.text_area(
             "Or paste Google Drive link(s) / local paths (one per line)",
@@ -535,50 +516,66 @@ def main() -> None:
 
     st.caption(f"Current workspace: `{st.session_state.current_project_id}`")
 
-    # Mobile-friendly disk-backed 20-clip uploader (auto-flushes RAM after each batch so mobile uploads never crash!)
+    # Rock-solid mobile uploader using st.form(clear_on_submit=True):
+    # ZERO mid-upload reruns so selecting 1..20 phone videos never cancels or drops connection!
     queued_count = len(st.session_state.active_videos)
     slots_left = max(0, MAX_EVENT_CLIPS - queued_count)
     uploader_label = (
-        f"📤 Add Videos to Clip Queue ({queued_count}/{MAX_EVENT_CLIPS} Ready — Tap to Add More)"
+        f"📤 Add More Videos ({queued_count}/{MAX_EVENT_CLIPS} Saved & Ready)"
         if queued_count > 0
-        else f"📤 Mark 1 to {MAX_EVENT_CLIPS} Event Videos (or Paste a Google Drive Folder Link)"
+        else f"📤 Step 1: Pick Videos From Your Phone (Up to {MAX_EVENT_CLIPS} Clips)"
     )
-    with st.expander(uploader_label, expanded=(queued_count < MAX_EVENT_CLIPS)):
+    with st.expander(uploader_label, expanded=(queued_count == 0)):
         if slots_left > 0:
             st.caption(
-                f"📱 **Phone Tip:** You can add up to **{MAX_EVENT_CLIPS} clips** cleanly! On mobile data/Wi-Fi, "
-                "selecting **2–4 clips at a time** is fastest — each batch saves straight to your green clip queue "
-                "and clears memory automatically so nothing cancels or gets lost."
+                f"1. Tap **Browse files** and pick your video(s) (on mobile, 2–5 clips per batch is fastest).\n"
+                "2. Wait until the filenames appear below, then tap the big **✅ Add Selected Videos** button.\n"
+                f"3. Repeat to add up to **{MAX_EVENT_CLIPS} clips** total — nothing gets canceled or lost!"
             )
-            main_uploaded = st.file_uploader(
-                f"Tap Browse files to add clip(s) ({slots_left} slot(s) remaining)",
-                type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
-                accept_multiple_files=True,
-                key=f"main_video_uploader_{nonce}",
-                help="Each uploaded batch saves immediately to disk and frees memory so you can smoothly build a queue of up to 20 clips.",
-            )
-            if main_uploaded:
-                with st.spinner(f"Saving {min(len(main_uploaded), slots_left)} clip(s) to project queue..."):
-                    saved_paths = [str(_save_uploaded_video(f)) for f in main_uploaded[:slots_left]]
-                    _add_active_videos(saved_paths)
-                # Flush uploader RAM immediately & show GREEN ready queue!
-                st.session_state.uploader_nonce = nonce + 1
-                gc.collect()
-                st.rerun()
+            with st.form("add_clips_form", clear_on_submit=True):
+                picked_files = st.file_uploader(
+                    f"Pick video file(s) ({slots_left} slot(s) left)",
+                    type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
+                    accept_multiple_files=True,
+                )
+                save_clicked = st.form_submit_button(
+                    "✅ Add Selected Videos to Project",
+                    type="primary",
+                    use_container_width=True,
+                )
+            if save_clicked:
+                if not picked_files:
+                    st.warning("Pick at least 1 video above first, wait for it to finish loading, then tap Add Selected Videos.")
+                else:
+                    saved_paths: List[str] = []
+                    failed_names: List[str] = []
+                    with st.spinner(f"Saving {min(len(picked_files), slots_left)} video(s)..."):
+                        for f in picked_files[:slots_left]:
+                            try:
+                                saved_paths.append(str(_save_uploaded_video(f)))
+                            except Exception:
+                                failed_names.append(getattr(f, "name", "video"))
+                    if saved_paths:
+                        _add_active_videos(saved_paths)
+                        gc.collect()
+                    if failed_names:
+                        st.warning(f"Skipped {len(failed_names)} incomplete file(s): {', '.join(failed_names)}")
+                    if saved_paths:
+                        st.rerun()
         else:
             st.info(f"Maximum of {MAX_EVENT_CLIPS} clips reached for this project. Remove a clip below or tap **➕ New Project**.")
 
-        main_links = st.text_area(
-            "Or paste a Google Drive FOLDER link (loads up to 20 clips fast!) or video links (one per line)",
-            value="",
-            height=68,
-            placeholder="https://drive.google.com/drive/folders/... OR https://drive.google.com/file/d/...",
-            key=f"main_video_link_{nonce}",
-        ).strip()
-        if main_links and st.button("Add Pasted Drive Link(s)", use_container_width=True):
+        with st.form("add_drive_links_form", clear_on_submit=True):
+            main_links = st.text_area(
+                "Or paste a Google Drive FOLDER link (loads up to 20 clips!) or video links (one per line)",
+                value="",
+                height=68,
+                placeholder="https://drive.google.com/drive/folders/... OR https://drive.google.com/file/d/...",
+            ).strip()
+            link_clicked = st.form_submit_button("☁️ Add Pasted Drive Link(s)", use_container_width=True)
+        if link_clicked and main_links:
             lines = [ln.strip().strip('"').strip("'") for ln in main_links.splitlines() if ln.strip()]
             _add_active_videos(lines)
-            st.session_state.uploader_nonce = nonce + 1
             st.rerun()
 
     # Color Grading selector right on the main screen (100% free FFmpeg cinematic looks)
