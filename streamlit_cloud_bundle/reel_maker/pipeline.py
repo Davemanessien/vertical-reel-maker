@@ -31,6 +31,7 @@ from reel_maker.hook_detector import (
 )
 from reel_maker.hyperframes_renderer import render_reel_with_hyperframes
 from reel_maker.models import StoryPlan, Transcript
+from reel_maker.multi_clip import plan_multi_clip_reels, render_multi_clip_reel_plan
 from reel_maker.renderer import (
     DEFAULT_AUDIO_BITRATE,
     DEFAULT_BUFSIZE,
@@ -61,7 +62,8 @@ class FlowClipsPausedError(RuntimeError):
 class PipelineConfig:
     """Configuration for the video-to-reels pipeline."""
 
-    video_path: Union[str, Path]
+    video_path: Union[str, Path] = ""
+    video_paths: Optional[List[Union[str, Path]]] = None
     output_dir: Path = Path("outputs")
     whisper_model: str = "base"
     whisper_backend: str = "auto"
@@ -143,9 +145,17 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
     )
     ensure_flow_clips_dir(config.flow_clips_dir)
 
-    raw_source = str(config.video_path).strip()
+    raw_sources: List[str] = [str(p).strip() for p in (config.video_paths or []) if str(p).strip()]
+    if not raw_sources and str(config.video_path).strip():
+        raw_sources = [str(config.video_path).strip()]
+    if not raw_sources:
+        raise ValueError("No video path or Google Drive link provided.")
+
+    is_multi_clip = len(raw_sources) >= 2
+    raw_source = raw_sources[0]
+    any_drive_input = any(is_drive_url(src) for src in raw_sources)
     is_drive_input = is_drive_url(raw_source)
-    should_upload = config.upload_to_drive if config.upload_to_drive is not None else is_drive_input
+    should_upload = config.upload_to_drive if config.upload_to_drive is not None else any_drive_input
 
     # Resolve optional reusable StyleProfile (by name, path, or object).
     active_style: Optional[StyleProfile] = None
@@ -210,6 +220,149 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
         emit(pct, msg)
 
     drive_client = config.drive_client
+    output_dir = Path(config.output_dir).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # --- Multi-Clip Event Reel Mode (2+ clips marked: pick best shots from each & form cohesive reel(s)) ---
+    if is_multi_clip:
+        resolved_clips: List[Path] = []
+        if any_drive_input:
+            next_step(f"Downloading {sum(1 for s in raw_sources if is_drive_url(s))} Google Drive clip(s)...", 0.05)
+            if drive_client is None:
+                drive_client = GoogleDriveClient.from_oauth(
+                    credentials_path=config.drive_credentials_path,
+                    token_path=config.drive_token_path,
+                )
+        for src in raw_sources:
+            if is_drive_url(src):
+                assert drive_client is not None
+                resolved_clips.append(drive_client.download_video(src, config.download_dir))
+            else:
+                p = Path(src).resolve()
+                if not p.is_file():
+                    raise FileNotFoundError(f"Video file not found: {p}")
+                resolved_clips.append(p)
+
+        reel_count = config.min_stories if config.min_stories == config.max_stories else 1
+        next_step(
+            f"Scoring {len(resolved_clips)} event clips to find the best shots from each...",
+            0.12,
+        )
+        plans = plan_multi_clip_reels(
+            video_paths=resolved_clips,
+            reel_count=reel_count,
+            max_duration=config.max_duration,
+            enable_hook=config.enable_hook_detection,
+            preferred_cut_length=active_style.average_cut_length_seconds if active_style else None,
+            custom_instructions=config.custom_instructions,
+            progress_callback=emit,
+        )
+
+        next_step(
+            f"Rendering {len(plans)} multi-clip 1080p high-bitrate H.264 reel(s) from {len(resolved_clips)} scenes...",
+            0.50,
+        )
+        results: List[RenderedStoryResult] = []
+        for idx, plan in enumerate(plans, start=1):
+            emit(
+                0.50 + 0.38 * ((idx - 1) / max(1, len(plans))),
+                f"Stitching & rendering reel {idx}/{len(plans)}: {plan.title} ({len(plan.shots)} best shots)...",
+            )
+            rendered = render_multi_clip_reel_plan(
+                plan=plan,
+                output_dir=output_dir,
+                whisper_model=config.whisper_model,
+                whisper_backend=config.whisper_backend,
+                language=config.language,
+                whisper_device=config.whisper_device,
+                whisper_compute_type=config.whisper_compute_type,
+                width=render_width,
+                height=render_height,
+                fps=render_fps,
+                crop_mode=render_crop_mode,
+                max_duration=config.max_duration,
+                crf=config.crf,
+                preset=config.preset,
+                video_bitrate=config.video_bitrate,
+                maxrate=config.maxrate,
+                bufsize=config.bufsize,
+                audio_bitrate=config.audio_bitrate,
+                font_name=caption_font_name,
+                font_size=caption_font_size,
+                primary_color_hex=caption_primary_hex,
+                highlight_color_hex=caption_highlight_hex,
+                outline_color_hex=caption_outline_hex,
+                caption_position=caption_position,
+                caption_margin_v=caption_margin_v,
+                caption_bold=caption_bold,
+                caption_uppercase=caption_uppercase,
+                highlight_active_word=caption_highlight,
+                enable_hook_zoom=hook_zoom,
+                enable_hook_sfx=config.enable_hook_sfx,
+                enable_auto_zoom=zoom_enabled,
+                zoom_pattern=zoom_pattern,
+                beat_interval_seconds=zoom_interval,
+                min_zoom=zoom_min,
+                max_zoom=zoom_max,
+                transition_type=transition_type,
+                transition_duration=transition_dur,
+                bg_music_enabled=bg_music_on,
+                bg_music_volume_db=bg_music_vol_db,
+                bg_music_energy=bg_music_energy,
+                bg_music_tempo_bpm=bg_music_tempo,
+                bg_music_track_path=bg_music_track,
+                renderer_preference=config.renderer,
+                enable_3d_motion=config.enable_3d_motion,
+                active_style=active_style,
+            )
+            print(
+                f"      ({idx}/{len(plans)}) '{plan.title}' "
+                f"[{rendered['duration']:.1f}s, {len(plan.shots)} best shots from {len(resolved_clips)} clips, "
+                f"{rendered['caption_count']} caption cues] -> {rendered['video_path'].relative_to(output_dir)}"
+            )
+            results.append(
+                RenderedStoryResult(
+                    index=rendered["index"],
+                    title=rendered["title"],
+                    folder=rendered["folder"],
+                    video_path=rendered["video_path"],
+                    srt_path=rendered["srt_path"],
+                    ass_path=rendered["ass_path"],
+                    metadata_path=rendered["metadata_path"],
+                    duration=rendered["duration"],
+                    caption_count=rendered["caption_count"],
+                )
+            )
+
+        print(f"\nSaved {len(results)} multi-clip vertical HD reel(s) locally to: {output_dir}")
+
+        if should_upload:
+            next_step(
+                f"Uploading {len(results)} finished reels to Google Drive folder '{config.drive_folder_name}'...",
+                0.90,
+            )
+            if drive_client is None:
+                drive_client = GoogleDriveClient.from_oauth(
+                    credentials_path=config.drive_credentials_path,
+                    token_path=config.drive_token_path,
+                )
+            summary: DriveUploadSummary = drive_client.upload_reels(
+                results=results,
+                root_folder_name=config.drive_folder_name,
+                make_public=config.drive_make_public,
+            )
+            by_index = {s.index: s for s in summary.stories}
+            for res in results:
+                uploaded = by_index.get(res.index)
+                if uploaded:
+                    res.drive_reel_link = uploaded.reel_link
+                    res.drive_folder_link = uploaded.folder_link
+            links_path = output_dir / "drive_links.json"
+            links_path.write_text(json.dumps(summary.to_dict(), indent=2), encoding="utf-8")
+            print_share_links(summary)
+
+        emit(1.0, f"Finished! Created {len(results)} multi-clip reel(s) from {len(resolved_clips)} event videos.")
+        return results
 
     if is_drive_input:
         next_step("Authenticating with Google Drive & downloading source video...", 0.05)
@@ -221,9 +374,6 @@ def run_pipeline(config: PipelineConfig) -> List[RenderedStoryResult]:
         video_path = drive_client.download_video(raw_source, config.download_dir)
     else:
         video_path = Path(raw_source).resolve()
-
-    output_dir = Path(config.output_dir).resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
 
     next_step(f"Inspecting source video: {video_path.name}", 0.12)
     media_info = probe_media(video_path)

@@ -441,6 +441,9 @@ def _parse_instruction_local(
             n = max(1, min(20, int(single_match.group(1))))
             min_stories = n
             max_stories = n
+        elif re.search(r"\b(?:a|one|the|single)\s+(?:highlight\s+|event\s+|short\s+|vertical\s+|hd\s+)?reel\b", lower):
+            min_stories = 1
+            max_stories = 1
 
     # Duration: "under 60 seconds", "max forty five seconds", "30 second reels"
     max_duration: Optional[float] = None
@@ -530,7 +533,7 @@ def _parse_instruction_local(
         or upload_to_drive is not None
         or extracted_source is not None
         or re.search(
-            r"\b(make|create|generate|edit|cut|turn|render|process|produce|build|extract|re-?edit|apply|resume)\b",
+            r"\b(make|create|generate|edit|cut|turn|render|process|produce|build|extract|re-?edit|apply|resume|combine|merge|form|stitch|compile|assemble)\b",
             lower,
         )
     )
@@ -753,6 +756,7 @@ class ReelEditorAgent:
         self,
         instruction: str,
         active_video: Optional[str] = None,
+        active_videos: Optional[List[str]] = None,
         base_settings: Optional[EditSettings] = None,
         chat_history: Optional[List[dict[str, str]]] = None,
         progress_callback: Optional[ProgressCallback] = None,
@@ -762,9 +766,16 @@ class ReelEditorAgent:
     ) -> AgentResponse:
         """Parse an instruction (typed or voice-transcribed), copy a style or run the pipeline, and save history."""
         defaults = base_settings or EditSettings()
+        # Support multiple attached videos AND multiple pasted Drive links in one message!
+        pasted_drive_links = re.findall(r"https?://(?:drive|docs)\.google\.com/[^\s\"'<>]+", instruction or "")
+        selected_videos: List[str] = [str(v).strip() for v in (active_videos or []) if str(v).strip()]
+        if not selected_videos and active_video and str(active_video).strip():
+            selected_videos = [str(active_video).strip()]
+        primary_active = selected_videos[0] if selected_videos else active_video
+
         decision = self.parse_instruction(
             instruction=instruction,
-            active_video=active_video,
+            active_video=primary_active,
             chat_history=chat_history,
             llm_provider=defaults.llm_provider,
             llm_model=defaults.llm_model,
@@ -834,12 +845,23 @@ class ReelEditorAgent:
                 decision=decision,
             )
 
-        target_video = decision.video_source or active_video
+        if len(pasted_drive_links) >= 2:
+            target_videos = pasted_drive_links
+        elif decision.video_source and decision.video_source not in selected_videos and len(selected_videos) <= 1:
+            target_videos = [decision.video_source]
+        elif selected_videos:
+            target_videos = selected_videos
+        elif decision.video_source:
+            target_videos = [decision.video_source]
+        else:
+            target_videos = []
+
+        target_video = target_videos[0] if target_videos else None
         if not target_video:
             return AgentResponse(
                 reply=(
-                    "Please upload a video, pick a local file, or paste a Google Drive link "
-                    "so I can generate your reels."
+                    "Please upload one or more videos, pick local files in the sidebar, or paste "
+                    "Google Drive link(s) so I can generate your reel(s)."
                 ),
                 ran_pipeline=False,
                 decision=decision,
@@ -855,6 +877,10 @@ class ReelEditorAgent:
             )
 
         effective = self.resolve_effective_settings(decision, base_settings=defaults)
+        # When combining 2+ marked event clips and no explicit reel count was requested, build 1 cohesive highlight reel!
+        if len(target_videos) >= 2 and decision.min_stories is None and decision.max_stories is None:
+            effective.min_stories = 1
+            effective.max_stories = 1
 
         # Resolve LLM provider gracefully when no API key is configured in the environment.
         effective_provider = effective.llm_provider
@@ -867,7 +893,7 @@ class ReelEditorAgent:
         # Reuse cached transcript automatically if re-editing the exact same source video.
         reuse_transcript = bool(decision.reuse_transcript)
         cached_transcript_file = self.output_root / "transcript.json"
-        if not reuse_transcript and previous_run is not None and cached_transcript_file.is_file():
+        if len(target_videos) == 1 and not reuse_transcript and previous_run is not None and cached_transcript_file.is_file():
             if str(previous_run.source_video) == str(target_video):
                 reuse_transcript = True
 
@@ -876,6 +902,7 @@ class ReelEditorAgent:
 
         config = PipelineConfig(
             video_path=target_video,
+            video_paths=target_videos if len(target_videos) >= 2 else None,
             output_dir=run_output_dir,
             whisper_model=effective.whisper_model,
             whisper_backend=effective.whisper_backend,
@@ -969,10 +996,16 @@ class ReelEditorAgent:
         if drive_links:
             drive_note = f" Uploaded all {len(drive_links)} reels to Google Drive (`{effective.drive_folder_name}`)."
 
-        reply = (
-            f"Done! Generated **{len(results)} 1080p H.264 reels**{copied_note} using: "
-            f"{effective.describe()}.{drive_note}"
-        )
+        if len(target_videos) >= 2:
+            reply = (
+                f"Done! Picked the best shots from **{len(target_videos)} marked event clips** and generated "
+                f"**{len(results)} 1080p H.264 reel(s)**{copied_note} using: {effective.describe()}.{drive_note}"
+            )
+        else:
+            reply = (
+                f"Done! Generated **{len(results)} 1080p H.264 reels**{copied_note} using: "
+                f"{effective.describe()}.{drive_note}"
+            )
         return AgentResponse(
             reply=reply,
             ran_pipeline=True,

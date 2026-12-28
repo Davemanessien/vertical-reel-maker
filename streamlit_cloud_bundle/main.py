@@ -34,11 +34,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "video",
-        nargs="?",
-        default=None,
+        nargs="*",
+        default=[],
         help=(
-            "Path to a local video file OR a Google Drive share link "
-            "(if omitted, you will be prompted to paste one)."
+            "One or more local video file paths OR Google Drive share links. "
+            "Pass 1 video to extract 5-10 reels, or 2+ event clips to pick the best shots from each and form a cohesive reel."
         ),
     )
     parser.add_argument(
@@ -341,14 +341,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nError analyzing reference style: {exc}", file=sys.stderr)
             return 1
 
-    video_source = args.video
-    if not video_source:
+    video_sources = [v.strip().strip('"').strip("'") for v in (args.video or []) if v.strip()]
+    if not video_sources:
         try:
-            video_source = input("Paste a local video file path or Google Drive link: ").strip().strip('"').strip("'")
+            raw_in = input("Paste local video file path(s) or Google Drive link(s): ").strip().strip('"').strip("'")
         except EOFError:
-            video_source = ""
-        if not video_source:
-            parser.error("A local video path or Google Drive link is required.")
+            raw_in = ""
+        if not raw_in:
+            parser.error("At least one local video path or Google Drive link is required.")
+        video_sources = [raw_in]
+
+    video_source = video_sources[0]
 
     if args.min_stories < 1 or args.max_stories < args.min_stories:
         parser.error("--min-stories must be >= 1 and <= --max-stories.")
@@ -357,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
 
     config = PipelineConfig(
         video_path=video_source,
+        video_paths=video_sources if len(video_sources) >= 2 else None,
         output_dir=args.output_dir,
         whisper_model=args.whisper_model,
         whisper_backend=args.whisper_backend,

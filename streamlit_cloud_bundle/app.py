@@ -67,8 +67,12 @@ def _init_state() -> None:
     if "active_video" not in st.session_state:
         sample = SAMPLES_DIR / "sample_talk.mp4"
         st.session_state.active_video = str(sample) if sample.is_file() else ""
+    if "active_videos" not in st.session_state:
+        st.session_state.active_videos = [st.session_state.active_video] if st.session_state.active_video else []
     if "processed_audio_hashes" not in st.session_state:
         st.session_state.processed_audio_hashes = set()
+    if "uploaded_batch_sig" not in st.session_state:
+        st.session_state.uploaded_batch_sig = ""
     if "latest_reels" not in st.session_state:
         st.session_state.latest_reels = _load_existing_reels(OUTPUTS_DIR)
     if "pending_prompt" not in st.session_state:
@@ -113,10 +117,11 @@ def _load_existing_reels(output_dir: Path) -> List[dict[str, Any]]:
                 "hook_banner": hook_info.get("bold_caption", ""),
                 "hook_energy": hook_info.get("audio_energy_score"),
                 "summary": meta.get("summary", ""),
-                "duration": meta.get("total_duration_seconds", 0.0),
+                "duration": meta.get("total_duration_seconds", meta.get("duration_seconds", 0.0)),
                 "caption_cues": meta.get("caption_cues", 0),
                 "crop_mode": meta.get("crop_mode", "center"),
                 "video_bitrate": meta.get("video_bitrate", "12M"),
+                "source_clips": meta.get("source_clips", []),
                 "video_path": str(video_file),
                 "srt_path": str(srt_file) if srt_file.is_file() else None,
                 "drive_reel_link": gdrive_info.get("reel_link"),
@@ -150,6 +155,13 @@ def _render_reel_gallery(reels: List[dict[str, Any]], key_prefix: str = "gallery
                         st.video(str(video_path))
                     if reel.get("hook"):
                         st.caption(f"Hook: *{reel['hook']}*")
+                    if reel.get("source_clips"):
+                        with st.expander(f"🎞️ Best shots picked ({len(reel['source_clips'])} cuts)"):
+                            for sc in reel["source_clips"]:
+                                st.caption(
+                                    f"• **{sc['clip_name']}** `{sc['start']:.1f}s–{sc['end']:.1f}s` "
+                                    f"({sc.get('reason', 'best shot')})"
+                                )
                     if reel.get("drive_reel_link"):
                         st.markdown(f"[Open Reel on Google Drive]({reel['drive_reel_link']})")
                     dl_col1, dl_col2 = st.columns(2)
@@ -183,6 +195,21 @@ def _save_uploaded_video(uploaded_file) -> Path:
     return target
 
 
+def _set_active_videos(paths: List[str]) -> None:
+    cleaned = list(dict.fromkeys(str(p).strip() for p in paths if str(p).strip()))
+    st.session_state.active_videos = cleaned
+    st.session_state.active_video = cleaned[0] if cleaned else ""
+
+
+def _add_active_videos(paths: List[str]) -> None:
+    existing = list(st.session_state.active_videos)
+    # Replace default bundled sample clip once the user selects their own real videos.
+    sample = str(SAMPLES_DIR / "sample_talk.mp4")
+    if existing == [sample] and any(str(p) != sample for p in paths):
+        existing = []
+    _set_active_videos(existing + [str(p) for p in paths])
+
+
 def main() -> None:
     _init_state()
     assert_zero_cost_config(llm_provider="auto", whisper_backend="auto", renderer="auto")
@@ -199,32 +226,44 @@ def main() -> None:
 
     # --- Sidebar: Video Source, Defaults & Previous Run Memory ---
     with st.sidebar:
-        st.header("Video Source")
+        st.header("Video Source(s)")
 
-        uploaded = st.file_uploader(
-            "Upload a video file",
+        uploaded_sidebar = st.file_uploader(
+            "Upload 1 or multiple video clips",
             type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
+            accept_multiple_files=True,
+            key="sidebar_video_uploader",
         )
-        if uploaded is not None:
-            saved_path = _save_uploaded_video(uploaded)
-            st.session_state.active_video = str(saved_path)
+        if uploaded_sidebar:
+            sig = "|".join(f"sb:{f.name}:{f.size}" for f in uploaded_sidebar)
+            if sig != st.session_state.uploaded_batch_sig:
+                st.session_state.uploaded_batch_sig = sig
+                saved_paths = [str(_save_uploaded_video(f)) for f in uploaded_sidebar]
+                _set_active_videos(saved_paths)
 
-        source_input = st.text_input(
-            "Or paste a Google Drive link / local path",
-            value=st.session_state.active_video,
-            placeholder="https://drive.google.com/file/d/... or path/to/video.mp4",
+        source_input = st.text_area(
+            "Or paste Google Drive link(s) / local paths (one per line)",
+            value="\n".join(st.session_state.active_videos),
+            height=80,
+            placeholder="https://drive.google.com/file/d/... (one per line for multi-clip event reels)",
         ).strip()
         if source_input:
-            st.session_state.active_video = source_input
+            parsed_lines = [ln.strip().strip('"').strip("'") for ln in source_input.splitlines() if ln.strip()]
+            if parsed_lines and parsed_lines != st.session_state.active_videos:
+                _set_active_videos(parsed_lines)
 
         local_videos = _discover_local_videos()
         if local_videos:
-            labels = ["(Keep current selection)"] + [
-                str(p.relative_to(REPO_ROOT)) for p in local_videos
-            ]
-            chosen = st.selectbox("Quick-pick a local video", labels, index=0)
-            if chosen != "(Keep current selection)":
-                st.session_state.active_video = str((REPO_ROOT / chosen).resolve())
+            label_to_path = {str(p.relative_to(REPO_ROOT)): str(p.resolve()) for p in local_videos}
+            picked_local = st.multiselect(
+                "Quick-mark multiple local videos",
+                options=list(label_to_path.keys()),
+                default=[],
+                help="Select 2 or more clips to pick the best shots from each and combine into a reel.",
+            )
+            if picked_local and st.button("Use Marked Local Videos", use_container_width=True):
+                _set_active_videos([label_to_path[lbl] for lbl in picked_local])
+                st.rerun()
 
         st.divider()
         st.header("Default Settings (100% Free)")
@@ -364,32 +403,60 @@ def main() -> None:
     # --- Main Area ---
     st.title("🎬 Vertical Reel Maker")
 
-    # Mobile-friendly direct video upload & Drive link picker right on the main page
-    with st.expander("📤 Upload Video or Paste Google Drive Link", expanded=not bool(st.session_state.active_video)):
+    # Mobile-friendly direct multi-video upload & Drive link picker right on the main page (Samsung Galaxy A56 friendly!)
+    with st.expander(
+        "📤 Mark 1 or Multiple Videos From Your Phone (or Paste Drive Links)",
+        expanded=not bool(st.session_state.active_videos),
+    ):
         main_uploaded = st.file_uploader(
-            "Pick a video from your phone or computer",
+            "Tap to mark 1 or multiple event clips from your gallery / computer",
             type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
+            accept_multiple_files=True,
             key="main_video_uploader",
+            help="Mark multiple short clips of different scenes of an event — the AI will pick the best shots from each clip to form your reel!",
         )
-        if main_uploaded is not None:
-            saved_path = _save_uploaded_video(main_uploaded)
-            st.session_state.active_video = str(saved_path)
+        if main_uploaded:
+            sig = "|".join(f"main:{f.name}:{f.size}" for f in main_uploaded)
+            if sig != st.session_state.uploaded_batch_sig:
+                st.session_state.uploaded_batch_sig = sig
+                saved_paths = [str(_save_uploaded_video(f)) for f in main_uploaded]
+                _add_active_videos(saved_paths)
 
-        main_link = st.text_input(
-            "Or paste a Google Drive link / local file path",
+        main_links = st.text_area(
+            "Or paste 1 or more Google Drive links (one per line)",
             value="",
+            height=68,
             placeholder="https://drive.google.com/file/d/.../view?usp=sharing",
             key="main_video_link",
         ).strip()
-        if main_link:
-            st.session_state.active_video = main_link
+        if main_links and st.button("Add Pasted Link(s)", use_container_width=True):
+            lines = [ln.strip().strip('"').strip("'") for ln in main_links.splitlines() if ln.strip()]
+            _add_active_videos(lines)
+            st.rerun()
 
-    active_video = st.session_state.active_video
-    if active_video:
-        badge = "Google Drive Link" if is_drive_url(active_video) else Path(active_video).name
-        st.caption(f"Active video: `{badge}`")
+    active_videos: List[str] = list(st.session_state.active_videos)
+    if len(active_videos) >= 2:
+        info_col, clr_col = st.columns([4.2, 1.0])
+        with info_col:
+            clip_names = ", ".join(
+                f"`{i}. {'Drive Link' if is_drive_url(v) else Path(v).name}`"
+                for i, v in enumerate(active_videos, start=1)
+            )
+            st.success(
+                f"🎞️ **Multi-Clip Event Mode ({len(active_videos)} videos marked):** {clip_names}\n\n"
+                "Tell me what you want (e.g. *\"Combine the best shots into a 45 second reel\"* or *\"Make 2 reels from these clips\"*)."
+            )
+        with clr_col:
+            if st.button("🗑️ Clear Clips", use_container_width=True):
+                _set_active_videos([])
+                st.session_state.uploaded_batch_sig = ""
+                st.rerun()
+    elif len(active_videos) == 1:
+        v0 = active_videos[0]
+        badge = "Google Drive Link" if is_drive_url(v0) else Path(v0).name
+        st.caption(f"Active video: `{badge}`  *(tip: mark 2+ videos above to auto-combine best shots from multiple scenes!)*")
     else:
-        st.warning("No video selected yet — upload one above or paste a Google Drive link in chat.")
+        st.warning("No video selected yet — mark 1 or more videos above or paste Google Drive link(s) in chat.")
 
     # Manual Google Flow AI B-roll drop zone (free daily credits, ZERO automation)
     existing_flow = load_flow_manifest(FLOW_DIR)
@@ -423,14 +490,22 @@ def main() -> None:
             if pending_n == 0 and st.button("▶️ Resume Edit With Flow Clips", use_container_width=True):
                 st.session_state.pending_prompt = "resume edit with flow clips"
 
-    # Quick-start prompt chips
+    # Quick-start prompt chips (adapt dynamically when multiple event clips are marked!)
     quick_cols = st.columns(4)
-    quick_prompts = [
-        "Make 5 reels from this video",
-        "Make 5 reels under 45s with blur background",
-        "Edit this video like the previous one",
-        "What settings did we use last time?",
-    ]
+    if len(active_videos) >= 2:
+        quick_prompts = [
+            f"Combine best shots from these {len(active_videos)} clips into 1 reel",
+            "Make a 45 second highlight reel with blurred background",
+            "Make 2 different event reels from these clips",
+            "Edit these clips like the previous one",
+        ]
+    else:
+        quick_prompts = [
+            "Make 5 reels from this video",
+            "Make 5 reels under 45s with blur background",
+            "Edit this video like the previous one",
+            "What settings did we use last time?",
+        ]
     for col, q_text in zip(quick_cols, quick_prompts):
         with col:
             if st.button(q_text, use_container_width=True):
@@ -533,6 +608,7 @@ def main() -> None:
                 response = agent.handle_instruction(
                     instruction=instruction_text,
                     active_video=st.session_state.active_video or None,
+                    active_videos=st.session_state.active_videos or None,
                     base_settings=base_settings,
                     chat_history=[
                         {"role": m["role"], "content": m["content"]}
@@ -579,6 +655,7 @@ def main() -> None:
                                 "caption_cues": item.caption_count,
                                 "crop_mode": meta.get("crop_mode", base_settings.crop_mode),
                                 "video_bitrate": meta.get("video_bitrate", base_settings.video_bitrate),
+                                "source_clips": meta.get("source_clips", []),
                                 "video_path": str(item.video_path),
                                 "srt_path": str(item.srt_path),
                                 "drive_reel_link": item.drive_reel_link,
