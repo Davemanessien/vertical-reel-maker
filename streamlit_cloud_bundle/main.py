@@ -1,4 +1,4 @@
-"""CLI entrypoint for the Zero-Cost Vertical Reel Maker (Whisper + Free AI + HyperFrames + rea-video + Flow + Drive)."""
+"""CLI entrypoint for the Zero-Cost Concise Reel Maker (Whisper + Free AI + HyperFrames + rea-video + Flow + Drive)."""
 
 from __future__ import annotations
 
@@ -152,6 +152,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Optional H.264 CRF quality override (only used when --video-bitrate is empty).",
+    )
+    render_group.add_argument(
+        "--color-grade",
+        default="none",
+        help=(
+            "Free FFmpeg color grading preset: none, cinematic_teal_orange, vibrant_social, "
+            "warm_golden, moody_film, crisp_clean, bw_dramatic (default: none)."
+        ),
     )
     render_group.add_argument(
         "--preset",
@@ -384,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         enable_hook_zoom=not args.no_hook,
         enable_hook_sfx=not args.no_hook_sfx,
         enable_auto_zoom=not args.no_auto_zoom,
+        color_grade=args.color_grade,
         style_profile=args.style,
         styles_dir=args.styles_dir,
         renderer=args.renderer,

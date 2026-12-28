@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any, List, Optional
 
 import streamlit as st
 from dotenv import load_dotenv
 
-from reel_maker.agent import EditSettings, ReelEditorAgent
+from reel_maker.agent import EditSettings, ReelEditorAgent, RunHistoryStore
+from reel_maker.color_grade import COLOR_GRADE_KEYS, COLOR_GRADE_PRESETS
 from reel_maker.cost_guard import FreeTierUsageTracker, assert_zero_cost_config
 from reel_maker.doctor import run_doctor
 from reel_maker.flow_clips import (
@@ -36,6 +39,7 @@ except Exception:
 
 REPO_ROOT = Path(__file__).resolve().parent
 OUTPUTS_DIR = REPO_ROOT / "outputs"
+PROJECTS_DIR = OUTPUTS_DIR / "projects"
 UPLOADS_DIR = REPO_ROOT / "uploads"
 DOWNLOADS_DIR = REPO_ROOT / "downloads"
 SAMPLES_DIR = REPO_ROOT / "samples"
@@ -43,40 +47,88 @@ STYLES_DIR = REPO_ROOT / "styles"
 FLOW_DIR = ensure_flow_clips_dir(REPO_ROOT / DEFAULT_FLOW_CLIPS_DIR)
 
 st.set_page_config(
-    page_title="Vertical Reel Maker — AI Video Editor",
+    page_title="Concise Reel Maker — AI Video Editor",
     page_icon="🎬",
     layout="wide",
 )
 
 
+def _new_project_id() -> str:
+    return datetime.now().strftime("project_%Y%m%d_%H%M%S")
+
+
+def _welcome_messages() -> List[dict[str, Any]]:
+    return [
+        {
+            "role": "assistant",
+            "content": (
+                "Welcome to your **New Project**! Mark 1 or multiple videos above (or paste Google Drive links), "
+                "pick a **Color Grading Look** if you want, then **type** or **record your voice**.\n\n"
+                "Try:\n"
+                "- *\"Combine best shots from these clips into a 45 second reel with cinematic teal and orange color grading\"*\n"
+                "- *\"Make 5 reels from this video with warm golden hour look\"*\n"
+                "- *\"Edit this video like the previous one\"*"
+            ),
+        }
+    ]
+
+
+def _list_saved_projects() -> List[tuple[str, Path]]:
+    """Return saved project folders newest-first so users can revisit older reels anytime."""
+    projects: List[tuple[str, Path]] = []
+    if PROJECTS_DIR.is_dir():
+        for p in sorted((d for d in PROJECTS_DIR.iterdir() if d.is_dir()), reverse=True):
+            if any(p.glob("*/reel.mp4")):
+                projects.append((p.name, p))
+    if OUTPUTS_DIR.is_dir() and any(OUTPUTS_DIR.glob("*/reel.mp4")):
+        projects.append(("legacy_outputs", OUTPUTS_DIR))
+    return projects
+
+
+def _start_new_project(clear_temp_uploads: bool = False) -> None:
+    """Reset the workspace cleanly to a fresh empty project and reset all file upload widgets."""
+    st.session_state.current_project_id = _new_project_id()
+    st.session_state.current_project_dir = str(PROJECTS_DIR / st.session_state.current_project_id)
+    st.session_state.active_videos = []
+    st.session_state.active_video = ""
+    st.session_state.latest_reels = []
+    st.session_state.uploaded_batch_sig = ""
+    st.session_state.pending_prompt = None
+    st.session_state.uploader_nonce = int(st.session_state.get("uploader_nonce", 0)) + 1
+    st.session_state.messages = _welcome_messages()
+    if clear_temp_uploads and UPLOADS_DIR.is_dir():
+        for f in UPLOADS_DIR.iterdir():
+            if f.is_file():
+                try:
+                    f.unlink()
+                except Exception:
+                    pass
+
+
 def _init_state() -> None:
+    if "current_project_id" not in st.session_state:
+        st.session_state.current_project_id = _new_project_id()
+    if "current_project_dir" not in st.session_state:
+        st.session_state.current_project_dir = str(PROJECTS_DIR / st.session_state.current_project_id)
+    if "uploader_nonce" not in st.session_state:
+        st.session_state.uploader_nonce = 0
     if "messages" not in st.session_state:
-        st.session_state.messages = [
-            {
-                "role": "assistant",
-                "content": (
-                    "Welcome! Attach a video in the sidebar (or paste a Google Drive link right here), "
-                    "then **type** or **record your voice** to tell me how to edit it.\n\n"
-                    "Try:\n"
-                    "- *\"Make 5 reels from this video\"*\n"
-                    "- *\"Create 6 reels under 45 seconds with blurred background\"*\n"
-                    "- *\"Edit this video like the previous one\"*"
-                ),
-            }
-        ]
-    if "active_video" not in st.session_state:
-        sample = SAMPLES_DIR / "sample_talk.mp4"
-        st.session_state.active_video = str(sample) if sample.is_file() else ""
+        st.session_state.messages = _welcome_messages()
+    # Always start on a clean New Project when opening/refreshing so old clips never block new uploads.
     if "active_videos" not in st.session_state:
-        st.session_state.active_videos = [st.session_state.active_video] if st.session_state.active_video else []
+        st.session_state.active_videos = []
+    if "active_video" not in st.session_state:
+        st.session_state.active_video = ""
     if "processed_audio_hashes" not in st.session_state:
         st.session_state.processed_audio_hashes = set()
     if "uploaded_batch_sig" not in st.session_state:
         st.session_state.uploaded_batch_sig = ""
     if "latest_reels" not in st.session_state:
-        st.session_state.latest_reels = _load_existing_reels(OUTPUTS_DIR)
+        st.session_state.latest_reels = []
     if "pending_prompt" not in st.session_state:
         st.session_state.pending_prompt = None
+    if "color_grade" not in st.session_state:
+        st.session_state.color_grade = "none"
 
 
 def _discover_local_videos() -> List[Path]:
@@ -120,6 +172,7 @@ def _load_existing_reels(output_dir: Path) -> List[dict[str, Any]]:
                 "duration": meta.get("total_duration_seconds", meta.get("duration_seconds", 0.0)),
                 "caption_cues": meta.get("caption_cues", 0),
                 "crop_mode": meta.get("crop_mode", "center"),
+                "color_grade": meta.get("color_grade", "none"),
                 "video_bitrate": meta.get("video_bitrate", "12M"),
                 "source_clips": meta.get("source_clips", []),
                 "video_path": str(video_file),
@@ -142,9 +195,15 @@ def _render_reel_gallery(reels: List[dict[str, Any]], key_prefix: str = "gallery
             with col:
                 with st.container(border=True):
                     st.markdown(f"**{reel['index']:02d}. {reel['title']}**")
+                    grade_key = reel.get("color_grade", "none") or "none"
+                    grade_badge = (
+                        f"  •  🎨 {COLOR_GRADE_PRESETS[grade_key].label}"
+                        if grade_key in COLOR_GRADE_PRESETS and grade_key != "none"
+                        else ""
+                    )
                     st.caption(
                         f"{reel.get('duration', 0):.1f}s  •  1080p H.264 ({reel.get('video_bitrate', '12M')})  •  "
-                        f"{reel.get('crop_mode', 'center')}  •  {reel.get('caption_cues', 0)} captions"
+                        f"{reel.get('crop_mode', 'center')}  •  {reel.get('caption_cues', 0)} captions{grade_badge}"
                     )
                     if reel.get("hook_banner"):
                         energy = reel.get("hook_energy")
@@ -213,8 +272,10 @@ def _add_active_videos(paths: List[str]) -> None:
 def main() -> None:
     _init_state()
     assert_zero_cost_config(llm_provider="auto", whisper_backend="auto", renderer="auto")
+    active_output_dir = Path(st.session_state.current_project_dir)
     agent = ReelEditorAgent(
-        output_root=OUTPUTS_DIR,
+        history_store=RunHistoryStore(OUTPUTS_DIR / "run_history.json"),
+        output_root=active_output_dir,
         download_dir=DOWNLOADS_DIR,
         styles_dir=STYLES_DIR,
         flow_clips_dir=FLOW_DIR,
@@ -223,16 +284,46 @@ def main() -> None:
     saved_styles = agent.styles.list_names()
     latest_style = agent.styles.get_latest()
     usage_status = FreeTierUsageTracker().get_status()
+    nonce = st.session_state.uploader_nonce
 
-    # --- Sidebar: Video Source, Defaults & Previous Run Memory ---
+    # --- Sidebar: Projects, Video Source, Defaults & Previous Run Memory ---
     with st.sidebar:
+        st.header("📁 Projects")
+        if st.button("➕ Start New Project", use_container_width=True, type="primary", key="sb_new_project"):
+            _start_new_project(clear_temp_uploads=True)
+            st.rerun()
+
+        saved_projects = _list_saved_projects()
+        if saved_projects:
+            with st.expander(f"📂 Open Previous Project ({len(saved_projects)})"):
+                proj_names = [name for name, _ in saved_projects]
+                chosen_proj = st.selectbox("Select saved project", options=proj_names, key="proj_selector")
+                p_col1, p_col2 = st.columns(2)
+                with p_col1:
+                    if st.button("Open", use_container_width=True, key="open_proj_btn"):
+                        proj_map = dict(saved_projects)
+                        target_dir = proj_map[chosen_proj]
+                        st.session_state.current_project_id = chosen_proj
+                        st.session_state.current_project_dir = str(target_dir)
+                        st.session_state.latest_reels = _load_existing_reels(target_dir)
+                        st.rerun()
+                with p_col2:
+                    if st.button("🧹 Clean Old", use_container_width=True, key="clean_proj_btn"):
+                        if PROJECTS_DIR.is_dir():
+                            for d in PROJECTS_DIR.iterdir():
+                                if d.is_dir() and str(d) != st.session_state.current_project_dir:
+                                    shutil.rmtree(d, ignore_errors=True)
+                        st.success("Cleaned old projects!")
+                        st.rerun()
+
+        st.divider()
         st.header("Video Source(s)")
 
         uploaded_sidebar = st.file_uploader(
             "Upload 1 or multiple video clips",
             type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
             accept_multiple_files=True,
-            key="sidebar_video_uploader",
+            key=f"sidebar_video_uploader_{nonce}",
         )
         if uploaded_sidebar:
             sig = "|".join(f"sb:{f.name}:{f.size}" for f in uploaded_sidebar)
@@ -401,7 +492,16 @@ def main() -> None:
             st.info("No previous edit or style profile yet. Copy a style or run an edit to enable *\"edit like the previous one\"*.")
 
     # --- Main Area ---
-    st.title("🎬 Vertical Reel Maker")
+    hdr_col, btn_col = st.columns([3.6, 1.4])
+    with hdr_col:
+        st.title("🎬 Concise Reel Maker")
+    with btn_col:
+        st.write("")
+        if st.button("➕ New Project", use_container_width=True, type="primary", key="main_new_project"):
+            _start_new_project(clear_temp_uploads=True)
+            st.rerun()
+
+    st.caption(f"Current workspace: `{st.session_state.current_project_id}`")
 
     # Mobile-friendly direct multi-video upload & Drive link picker right on the main page (Samsung Galaxy A56 friendly!)
     with st.expander(
@@ -412,11 +512,11 @@ def main() -> None:
             "Tap to mark 1 or multiple event clips from your gallery / computer",
             type=["mp4", "mov", "mkv", "webm", "avi", "m4v"],
             accept_multiple_files=True,
-            key="main_video_uploader",
+            key=f"main_video_uploader_{nonce}",
             help="Mark multiple short clips of different scenes of an event — the AI will pick the best shots from each clip to form your reel!",
         )
         if main_uploaded:
-            sig = "|".join(f"main:{f.name}:{f.size}" for f in main_uploaded)
+            sig = "|".join(f"main:{nonce}:{f.name}:{f.size}" for f in main_uploaded)
             if sig != st.session_state.uploaded_batch_sig:
                 st.session_state.uploaded_batch_sig = sig
                 saved_paths = [str(_save_uploaded_video(f)) for f in main_uploaded]
@@ -427,12 +527,29 @@ def main() -> None:
             value="",
             height=68,
             placeholder="https://drive.google.com/file/d/.../view?usp=sharing",
-            key="main_video_link",
+            key=f"main_video_link_{nonce}",
         ).strip()
         if main_links and st.button("Add Pasted Link(s)", use_container_width=True):
             lines = [ln.strip().strip('"').strip("'") for ln in main_links.splitlines() if ln.strip()]
             _add_active_videos(lines)
             st.rerun()
+
+    # Color Grading selector right on the main screen (100% free FFmpeg cinematic looks)
+    grade_col, desc_col = st.columns([2.2, 2.8])
+    with grade_col:
+        selected_color_grade = st.selectbox(
+            "🎨 Color Grading Look",
+            options=COLOR_GRADE_KEYS,
+            index=COLOR_GRADE_KEYS.index(st.session_state.color_grade)
+            if st.session_state.color_grade in COLOR_GRADE_KEYS
+            else 0,
+            format_func=lambda k: COLOR_GRADE_PRESETS[k].label,
+            key="main_color_grade_select",
+        )
+        st.session_state.color_grade = selected_color_grade
+    with desc_col:
+        st.write("")
+        st.caption(f"✨ {COLOR_GRADE_PRESETS[selected_color_grade].description}")
 
     active_videos: List[str] = list(st.session_state.active_videos)
     if len(active_videos) >= 2:
@@ -450,6 +567,7 @@ def main() -> None:
             if st.button("🗑️ Clear Clips", use_container_width=True):
                 _set_active_videos([])
                 st.session_state.uploaded_batch_sig = ""
+                st.session_state.uploader_nonce = int(st.session_state.get("uploader_nonce", 0)) + 1
                 st.rerun()
     elif len(active_videos) == 1:
         v0 = active_videos[0]
@@ -584,6 +702,7 @@ def main() -> None:
             enable_hook_zoom=enable_hook,
             enable_hook_sfx=enable_hook,
             enable_auto_zoom=enable_auto_zoom,
+            color_grade=selected_color_grade,
             renderer=renderer_choice,
             use_flow_clips=use_flow_clips,
             video_bitrate=video_bitrate,
@@ -654,6 +773,7 @@ def main() -> None:
                                 "duration": item.duration,
                                 "caption_cues": item.caption_count,
                                 "crop_mode": meta.get("crop_mode", base_settings.crop_mode),
+                                "color_grade": meta.get("color_grade", base_settings.color_grade),
                                 "video_bitrate": meta.get("video_bitrate", base_settings.video_bitrate),
                                 "source_clips": meta.get("source_clips", []),
                                 "video_path": str(item.video_path),

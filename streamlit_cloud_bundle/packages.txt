@@ -1,5 +1,3 @@
 ffmpeg
 fonts-dejavu-core
 fonts-liberation
-libgl1
-libglib2.0-0
