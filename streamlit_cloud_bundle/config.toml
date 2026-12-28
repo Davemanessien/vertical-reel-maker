@@ -1,0 +1,11 @@
+[server]
+headless = true
+maxUploadSize = 1024
+maxMessageSize = 1024
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#FFEA00"
