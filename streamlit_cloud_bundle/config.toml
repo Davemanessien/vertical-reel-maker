@@ -1,7 +1,6 @@
 [server]
 headless = true
-maxUploadSize = 1024
-maxMessageSize = 1024
+maxUploadSize = 500
 
 [browser]
 gatherUsageStats = false
